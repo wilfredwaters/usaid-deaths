@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>“Not a Single Name”: Deaths After the USAID Cuts</title>
+<meta name="description" content="Animated map of people reported to have died after the 2025 USAID cuts, month by month, each with sources, set against official denials.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/proj4@2.15.0/dist/proj4.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/proj4leaflet@1.0.2/src/proj4leaflet.js"></script>
+<script src="locate.js"></script>
+<script src="data.js"></script>
+<style>
+:root{
+  --bg:#fff; --fg:#1d1d1f; --muted:#5f6368; --line:#d0d0d0; --panel:rgba(255,255,255,.96); --dead:#b3261e;
+  --panelH:150px; --mapH:50svh;
+}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,"Segoe UI",Arial,sans-serif}
+#map{position:absolute;top:0;left:0;right:0;bottom:var(--panelH);background:#fff;z-index:0}
+#grab{display:none}
+#panel{position:absolute;left:0;right:0;bottom:0;height:var(--panelH);background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;padding:6px 16px 8px;box-sizing:border-box}
+#row{display:flex;align-items:center;gap:10px}
+#when{font:700 24px/1 Georgia,serif;min-width:112px}
+#slider{flex:1;min-width:80px}
+#chart{flex:1;min-height:0;width:100%;margin-top:4px;cursor:pointer;touch-action:none}
+button{font:13px sans-serif;padding:5px 10px;border:1px solid #888;border-radius:6px;background:#fff;color:var(--fg);cursor:pointer}
+a{color:#1a5fb4}
+#sheet{display:contents}
+/* What officials said, against the number reported dead by then. */
+#said{position:absolute;top:10px;left:calc(var(--sideW,360px) + 24px);right:24px;z-index:450;display:flex;justify-content:center;pointer-events:none}
+#said div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 14px;max-width:560px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.15)}
+#said q,#said b{font:700 17px/1.25 Georgia,serif}
+#said small{display:block;color:var(--muted);font-size:12px}
+/* Left panel: title and layers above, tallies below; both scroll. */
+#side{position:absolute;top:10px;left:10px;bottom:calc(var(--panelH) + 10px);width:var(--sideW,360px);z-index:500;display:flex;flex-direction:column;
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.15);box-sizing:border-box}
+#title{flex:none;height:var(--topH,56%);overflow:auto;padding:8px 12px;box-sizing:border-box}
+#split{flex:none;height:10px;cursor:row-resize;touch-action:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  background:linear-gradient(var(--muted),var(--muted)) center/36px 3px no-repeat}
+#edge,#infoEdge{position:absolute;top:0;bottom:0;width:10px;cursor:col-resize;touch-action:none}
+#edge{right:-5px}#infoEdge{left:-5px}
+#split:hover,#edge:hover,#infoEdge:hover,#split:focus,#edge:focus,#infoEdge:focus{outline:none;background-color:color-mix(in srgb,var(--muted) 25%,transparent)}
+#title h1{font:700 18px/1.2 Georgia,serif;margin:0 0 3px}
+#title .sub{font-size:12px;color:var(--muted);margin:0 0 6px}
+.lay label{display:flex;gap:7px;align-items:center;min-height:26px;font-size:13px;cursor:pointer}
+.lay input{flex:none;width:16px;height:16px;margin:0}
+.lay .cats{margin:0 0 4px 23px;display:grid;gap:3px}
+.lay .cats p{margin:3px 0 0;font-size:11px;color:var(--muted)}
+.lay label:has(input:not(:checked))+.cats{display:none}
+.cats button{display:flex;gap:8px;align-items:center;padding:1px 0;border:0;background:none;color:inherit;font-size:12px;text-align:left}
+.cats button[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+.sw{flex:none;width:12px;height:12px;border-radius:50%;box-sizing:border-box}
+.sw.sq{border-radius:2px}
+#tally{flex:1;min-height:0;overflow:auto;padding:8px 12px;box-sizing:border-box}
+#tally .n{font:700 30px/1.05 Georgia,serif;color:var(--dead)}
+.l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.board{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;font-size:12px}
+.board button{display:flex;gap:7px;align-items:baseline;width:100%;padding:2px 0;border:0;background:none;color:inherit;font-size:12px;text-align:left}
+.board button:hover,.board button:focus-visible{text-decoration:underline}
+.board .sw{width:9px;height:9px}
+.board button b.num{min-width:26px;text-align:right}
+.lbl{color:var(--muted)}
+#info{position:absolute;top:10px;right:10px;max-height:calc(100% - var(--panelH) - 110px);width:var(--infoW,330px);z-index:500;display:flex;flex-direction:column;
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.15);box-sizing:border-box;font-size:13px}
+#info[hidden]{display:none}
+#info .ihd{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line)}
+#info .ihd button{font-size:11px;padding:2px 8px}
+#info .ibd{min-height:0;overflow:auto;padding:8px 12px}
+#info h2{font:700 17px/1.2 Georgia,serif;margin:0 0 2px}
+#info p{margin:6px 0}
+#info ul{margin:4px 0;padding-left:18px}
+/* Map marks */
+.cnt span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;border:2px solid #222;border-radius:4px;background:#fff;color:#222;font:700 11px sans-serif}
+.nm{pointer-events:none}
+.nm span{position:absolute;white-space:nowrap;font:700 14px/1.1 Georgia,serif;color:#1d1d1f;
+  text-shadow:-2px 0 #fff,2px 0 #fff,0 -2px #fff,0 2px #fff,-1px -1px #fff,1px 1px #fff,-1px 1px #fff,1px -1px #fff,0 0 6px #fff}
+#about{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px}
+#about .box{background:var(--bg);max-width:680px;max-height:85vh;overflow:auto;border-radius:10px;padding:18px 22px;box-shadow:0 4px 24px rgba(0,0,0,.3)}
+#about h2{font:700 20px Georgia,serif;margin:0 0 8px}#about h3{font-size:15px;margin:16px 0 4px}
+@media (min-width:701px){
+  body:has(#info:not([hidden])) .leaflet-right{right:0}
+  body:has(#info:not([hidden])) #said{right:calc(var(--infoW,330px) + 24px)}
+}
+/* Phone: map on top, a grab bar, then everything else in one scrolling sheet. */
+@media (max-width:700px){
+  html,body{overflow:hidden}
+  body{display:flex;flex-direction:column;height:100svh}
+  #said{position:static;flex:none;background:var(--bg);border-bottom:1px solid var(--line)}
+  #said div{border:0;box-shadow:none;background:none;padding:6px 12px;min-height:58px;box-sizing:border-box}
+  #said q,#said b{font-size:14px}
+  #said small{font-size:11px}
+  #map{position:relative;inset:auto;flex:none;height:var(--mapH)}
+  #grab{display:flex;flex:none;justify-content:center;align-items:center;min-height:36px;width:100%;padding:0;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--bg);touch-action:none;cursor:row-resize}
+  #grab span{width:40px;height:5px;border-radius:3px;background:#9a9aa2}
+  #sheet{display:block;flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:var(--bg)}
+  #panel{position:relative;height:140px;border-top:0;border-bottom:1px solid var(--line)}
+  #when{font-size:19px;min-width:88px}
+  #side{position:static;width:auto;border:0;border-radius:0;box-shadow:none;background:none}
+  #split,#edge,#infoEdge{display:none}
+  #info{position:static;width:auto;max-height:none;border:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line)}
+  #info .ibd{overflow:visible}
+  #tally{order:2;overflow:visible;padding:0 16px 24px}
+  #title{order:1;height:auto;overflow:visible;padding:10px 16px}
+  .lay label,#play,#aboutBtn{min-height:36px}
+  .cats button,.board button{min-height:28px;align-items:center}
+  .nm span{font-size:12px}
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#17181b;--fg:#e8e8ea;--muted:#a0a3a8;--line:#3a3b40;--panel:rgba(23,24,27,.95);--dead:#ff8a80}
+  #sheet button,#about button{background-color:#26272b;border-color:#555}
+  .cats button,.board button{background:none!important}
+  #sheet a,#about a{color:#8fc1ff}
+}
+</style>
+</head>
+<body>
+<div id="said" aria-live="polite"><div></div></div>
+<div id="map"></div>
+<button id="grab" type="button" aria-label="Drag or tap to resize the map"><span></span></button>
+
+<div id="sheet">
+<div id="panel">
+  <div id="row">
+    <button id="play">&#9654; Play</button>
+    <span id="when"></span>
+    <input id="slider" type="range" min="0" aria-label="Month">
+  </div>
+  <svg id="chart" role="img" aria-label="People reported dead each month, by cause, with the months of official denials marked"></svg>
+</div>
+<div id="info" hidden>
+  <div class="ihd"><span class="l">Details</span><button type="button" id="infoClose">Close</button></div>
+  <div class="ibd"></div>
+  <div id="infoEdge" role="separator" aria-orientation="vertical" aria-label="Drag to resize the details panel" tabindex="0"></div>
+</div>
+<div id="side">
+<div id="title">
+  <h1>“Not a Single Name”: Deaths After the USAID Cuts</h1>
+  <p class="sub">Elon Musk says no one died, and that critics can't name one person. These people were reported dead after US aid stopped. Content warning: deaths of children, one suicide.</p>
+  <div id="key"></div>
+  <button id="aboutBtn">About and sources</button>
+</div>
+<div id="split" role="separator" aria-orientation="horizontal" aria-label="Drag to share the panel between its two sections" tabindex="0"></div>
+<div id="tally">
+  <div class="l">People reported individually</div><div class="n" id="tN">0</div>
+  <div class="lbl" id="tSub"></div>
+  <div class="board" id="people"></div>
+  <div class="board" id="counts"></div>
+  <div class="board"><div class="l">Modeled, worldwide</div>
+    500,000–1,000,000 deaths in 2025 (Center for Global Development). More than 14 million by 2030 if the cuts last (The Lancet; range 8.5–19.7 million). These are estimates, not counts.</div>
+</div>
+<div id="edge" role="separator" aria-orientation="vertical" aria-label="Drag to resize the panel" tabindex="0"></div>
+</div>
+</div>
+
+<div id="about" role="dialog" aria-modal="true" aria-labelledby="aboutH"><div class="box">
+  <h2 id="aboutH">About this map</h2>
+  <p>In January 2025 the US froze foreign aid, then cancelled most USAID programs. Elon Musk, who led the effort, and Secretary of State Marco Rubio say no one died as a result. This map collects published evidence about people who did die, month by month. Tap any mark for its sources.</p>
+  <h3>Three kinds of evidence, never added together</h3>
+  <ul>
+    <li><b>People</b> (dots): individuals described in press or human rights reports. Most are named.</li>
+    <li><b>Local counts</b> (numbered squares): tallies by clinics, aid groups, reporters or researchers. They may include some of the people shown as dots, and they measure different things: some are deaths a source blames on the cuts, others a rise or a total. Each says which.</li>
+    <li><b>Modeled deaths by country</b> (shading, off at first): lives a year that cancelled awards had been saving, by the Center for Global Development's 2025 gross estimate. They cover only awards explicitly cancelled, and the authors say they probably understate the cuts.</li>
+  </ul>
+  <h3>How sure is the link to the cuts?</h3>
+  <p>No one can prove what would have happened to one person had aid continued. So each person is marked by who makes the link: a health worker or medical record; family, community or reporter; or a source that itself calls the link uncertain. War, poverty and weak governments also played a part in many of these deaths.</p>
+  <h3>What is missing</h3>
+  <ul>
+    <li>Nearly everyone. These are the deaths a reporter happened to reach. The map shows where journalists went, not where most people died. The cuts also ended much of the work of counting deaths.</li>
+    <li>Atul Gawande, who ran global health at USAID, says his team has individual reports of more than 1,200 deaths. We found no public list.</li>
+    <li>Stillbirths are not counted.</li>
+  </ul>
+  <h3>Dates and places</h3>
+  <p>Where a report gives no exact date, the person appears in the last month it can have been. Dashed dots are placed only by area or country. Dots are nudged apart so that none hides another.</p>
+  <h3>The other side</h3>
+  <p>The State Department says the US still gives more health and humanitarian aid than any other country, and points to new health agreements with 32 governments. A senior official told ProPublica: “There are people who are dying in horrible situations all around the world, all of the time.”</p>
+  <h3>Sources</h3>
+  <ul id="srcList"></ul>
+  <p>Projection: Equal Earth. Borders: Natural Earth via world-atlas. Evidence database and code: <a href="https://github.com/wilfredwaters/usaid-deaths">GitHub</a>.</p>
+  <p><button id="closeAbout">Close</button></p>
+</div></div>
+
+<script>
+// Deaths after the USAID cuts, by month. Data: data.js (tools/build.py).
+//
+//   DATA --> layers and categories switched on --> month M -->
+//     dots (people), squares (local counts), names of the newly dead,
+//     chart, lists, and what officials were saying at the time
+(function(){
+var FIRST_YEAR = 2025, MONTHS = 24;        // Jan 2025 to Dec 2026
+var LAST = MONTHS - 1;
+var PLAY_MS = 1100, PLAY_PER_DEATH = 350;  // months with more deaths hold longer
+var DOT_R = 6, COUNT_R = 13, GAP = 1.5;    // mark sizes and spacing, px
+var SETTLE = 150;                          // steps to push overlapping marks apart
+var SNAPS = [0.25, 0.5, 0.85], MAP_MIN = 0.15, MAP_MAX = 0.9, TAP_PX = 6;   // phone map height
+var PHONE_PX = 700, SIDE_MIN = 260, SIDE_MAX = 720, SECTION_MIN = 80, NUDGE = 20;
+var ME_ZOOM = 5;
+var VIEW = [[-24, -14], [40, 101]];        // opens on the countries with reports
+
+var CAUSES = {hiv:['HIV / AIDS', '#c2255c'], hunger:['Hunger', '#e07b00'], malaria:['Malaria', '#2b8a3e'],
+  cholera:['Cholera', '#1971c2'], birth:['Childbirth', '#7048e8'], other:['Other or untreated illness', '#495057']};
+var LINKS = {health:'Health worker or medical record', account:'Family, community or reporter', uncertain:'Source calls the link uncertain'};
+var KINDS = {attributed:'Deaths the source links to the cuts', measured:'Extra deaths measured by researchers',
+  rise:'Rise in recorded deaths', total:'Total deaths, not all due to the cuts'};
+// Modeled deaths a year: [lower bound, label, color].
+var BINS = [[0, 'Under 1,000', '#e5dbff'], [1000, '1,000–5,000', '#b9a3e3'], [5000, '5,000–20,000', '#8a6bbf'], [20000, 'Over 20,000', '#5a3a94']];
+var NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function fmt(n){ return n.toLocaleString('en-US'); }
+function phone(){ return window.innerWidth <= PHONE_PX; }
+
+// "2025-03" -> 2 (months since January 2025), and back to "Mar 2025".
+function idx(ym){ return (+ym.slice(0, 4) - FIRST_YEAR) * 12 + (+ym.slice(5)) - 1; }
+function monthName(m){ return NAMES[m % 12] + ' ' + (FIRST_YEAR + Math.floor(m / 12)); }
+
+var people = DATA.people.map(function(p){ return {p:p, m:idx(p.month), r:DOT_R}; });
+var counts = DATA.counts.map(function(c){ return {c:c, m:idx(c.month), r:COUNT_R}; });
+var marks = people.concat(counts);
+var off = {model:true};     // layers and categories switched off
+var month = LAST, timer = null;
+
+function shown(d){
+  if(d.c){ return !off.counts && !off[d.c.kind]; }
+  return !off.people && !off[d.p.cause] && !off['link-' + d.p.link];
+}
+function visible(d){ return shown(d) && d.m <= month; }
+
+// --- Map ------------------------------------------------------------
+
+// Equal Earth (EPSG:8857): true relative sizes. No Mercator tiles.
+var HALF_X = 17243959.06, HALF_Y = 8392927.6, RES0 = 80000;
+var crs = new L.Proj.CRS('EPSG:8857', '+proj=eqearth +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs', {
+  resolutions:d3.range(10).map(function(z){ return RES0 / Math.pow(2, z); }),
+  bounds:L.bounds([-HALF_X, -HALF_Y], [HALF_X, HALF_Y])});
+var map = L.map('map', {crs:crs, minZoom:0, maxZoom:9, zoomSnap:0.25});
+map.zoomControl.setPosition('bottomright');
+map.attributionControl.addAttribution('Borders: Natural Earth · Equal Earth projection');
+map.createPane('base').style.zIndex = 200;
+map.createPane('names').style.zIndex = 660;
+map.getPane('names').style.pointerEvents = 'none';
+
+function pads(){
+  if(phone()){ return {left:0, right:0}; }
+  return {left:$('side').offsetWidth + 20, right:$('info').hidden ? 0 : $('info').offsetWidth + 20};
+}
+map.fitBounds(VIEW, {paddingTopLeft:[pads().left, phone() ? 0 : 60]});
+
+// Shapes crossing 180° (Russia, Fiji) would smear across the map. d3 cuts
+// them at the antimeridian; identity-like projection keeps lon/lat.
+var cut = d3.geoEquirectangular().scale(180 / Math.PI).translate([0, 0]).precision(0);
+function cutShape(f){
+  var polys = [], ring;
+  d3.geoStream(f, cut.stream({
+    point:function(x, y){ ring.push([x, -y]); }, lineStart:function(){ ring = []; },
+    lineEnd:function(){ ring.push(ring[0]); polys[polys.length - 1].push(ring); },
+    polygonStart:function(){ polys.push([]); }, polygonEnd:function(){}, sphere:function(){}
+  }));
+  return polys;
+}
+
+var shapes = {};
+fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json').then(function(r){ return r.json(); }).then(function(topo){
+  // Ocean: the projection's outline, with dense edges so its sides curve.
+  var edge = d3.range(-90, 91, 2).map(function(a){ return [a, -180]; }).concat(d3.range(90, -91, -2).map(function(a){ return [a, 180]; }));
+  L.polygon(edge, {pane:'base', stroke:false, fillColor:'#eef1f5', fillOpacity:1, interactive:false}).addTo(map);
+
+  topojson.feature(topo, topo.objects.countries).features.forEach(function(f){
+    var rings = [].concat.apply([], cutShape(f)).map(function(r){ return r.map(function(p){ return [p[1], p[0]]; }); });
+    var name = f.properties.name, has = DATA.model[name];
+    var s = L.polygon(rings, {pane:'base', color:'#fff', weight:0.6, fillColor:'#d9d9dc', fillOpacity:1, fillRule:'evenodd', interactive:!!has}).addTo(map);
+    if(!has){ return; }
+    shapes[name] = s;
+    s.on('click', function(){ if(!off.model){ show(modelHtml(name)); } });
+  });
+  shade();
+});
+
+function bin(n){ return BINS.filter(function(b){ return n >= b[0]; }).length - 1; }
+function shade(){
+  Object.keys(shapes).forEach(function(k){
+    var b = bin(DATA.model[k].gross);
+    shapes[k].setStyle({fillColor:off.model || off['bin' + b] ? '#d9d9dc' : BINS[b][2]});
+  });
+}
+
+marks.forEach(function(d){
+  d.ll = L.latLng((d.p || d.c).lat, (d.p || d.c).lon);
+  if(d.c){
+    d.mark = L.marker(d.ll, {title:d.c.label, alt:d.c.label, icon:L.divIcon({className:'cnt', iconSize:[COUNT_R * 2, 20], html:'<span>' + d.c.n + '</span>'})});
+  } else {
+    d.mark = L.circleMarker(d.ll, {radius:DOT_R});
+    d.mark.on('mouseover', function(){ if(!phone()){ show(html(d)); } });
+  }
+  d.mark.on('click', function(){ show(html(d)); });
+});
+
+// Push overlapping marks apart in screen space. Every mark takes part at
+// every month, so a dot never moves as the animation runs.
+function spread(){
+  marks.forEach(function(d){ d.at = map.project(d.ll); d.x = d.at.x; d.y = d.at.y; d.vx = d.vy = 0; });
+  d3.forceSimulation(marks).stop()
+    .force('x', d3.forceX(function(d){ return d.at.x; }).strength(0.15))
+    .force('y', d3.forceY(function(d){ return d.at.y; }).strength(0.15))
+    .force('hit', d3.forceCollide(function(d){ return d.r + GAP; }).iterations(4))
+    .tick(SETTLE);
+  marks.forEach(function(d){ d.mark.setLatLng(map.unproject([d.x, d.y])); });
+}
+map.on('zoomend', function(){ spread(); label(); });
+
+function dotStyle(d){
+  var fresh = d.m === month, col = CAUSES[d.p.cause][1];
+  return {radius:fresh ? DOT_R + 2 : DOT_R, color:fresh ? '#111' : d.p.place_basis === 'place' ? '#fff' : col,
+    weight:fresh ? 2.5 : 1.5, dashArray:!fresh && d.p.place_basis !== 'place' ? '2 2' : null,
+    fillColor:col, fillOpacity:d.p.link === 'uncertain' ? 0.25 : fresh ? 1 : 0.75};
+}
+function draw(){
+  marks.forEach(function(d){
+    if(!visible(d)){ map.removeLayer(d.mark); return; }
+    d.mark.addTo(map);
+    if(d.p){ d.mark.setStyle(dotStyle(d)).setRadius(dotStyle(d).radius); }
+  });
+}
+
+// Names of this month's dead. Each takes the first free spot: touching its
+// dot, else further out on a leader line and clear of everyone else's dot,
+// so no name can be read as belonging to the wrong person.
+var names = L.layerGroup().addTo(map);
+var NEAR = 4;              // the first four spots touch the dot
+var CLEAR = 9;             // px between a displaced name and other marks
+function spotsFor(w, h){
+  var g = DOT_R + 6, out = [[g, -h / 2], [-g - w, -h / 2], [-w / 2, -g - h], [-w / 2, g]];
+  [30, 60, 95, 135].forEach(function(far){
+    [0, -1, 1, -2, 2, -3, 3, -4, 4].forEach(function(row){
+      out.push([far, row * (h + 2) - h / 2], [-far - w, row * (h + 2) - h / 2]);
+    });
+  });
+  return out;
+}
+function hits(a, b, pad){ return a[0] < b[2] + pad && a[2] > b[0] - pad && a[1] < b[3] + pad && a[3] > b[1] - pad; }
+function label(){
+  names.clearLayers();
+  if(off.names){ return; }
+  var size = phone() ? 12 : 14, h = size + 3, texts = [];
+  var dots = marks.filter(visible).map(function(d){ return [d.x - d.r, d.y - d.r, d.x + d.r, d.y + d.r]; });
+  people.filter(function(d){ return d.m === month && visible(d); }).forEach(function(d){
+    var text = who(d.p), w = text.length * size * 0.57, spots = spotsFor(w, h);
+    function box(s){ return [d.x + s[0], d.y + s[1], d.x + s[0] + w, d.y + s[1] + h]; }
+    var i = spots.findIndex(function(s, n){
+      return !texts.some(function(t){ return hits(box(s), t, 0); }) && !dots.some(function(t){ return hits(box(s), t, n < NEAR ? 0 : CLEAR); });
+    });
+    if(i < 0){ return; }
+    var s = spots[i], line = '';
+    texts.push(box(s));
+    if(i >= NEAR){
+      line = '<svg width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible"><line x2="' + (s[0] > 0 ? s[0] - 2 : s[0] + w + 2) + '" y2="' + (s[1] + h / 2) + '" stroke="#333"/></svg>';
+    }
+    var side = s[0] < -w ? 'right:' + (-s[0] - w) + 'px' : 'left:' + s[0] + 'px';
+    L.marker(d.mark.getLatLng(), {pane:'names', interactive:false, keyboard:false, icon:L.divIcon({className:'nm', iconSize:[0, 0],
+      html:line + '<span style="' + side + ';top:' + s[1] + 'px">' + esc(text) + '</span>'})}).addTo(names);
+  });
+}
+
+// --- Details --------------------------------------------------------
+
+function who(p){ return p.name + (p.age ? ', ' + p.age : ''); }
+
+function cites(ids){
+  return '<p class="l">Sources</p><ul>' + ids.map(function(id){ return '<li>' + cite(DATA.sources[id]) + '</li>'; }).join('') + '</ul>';
+}
+function cite(s){
+  return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.outlet) + ': ' + esc(s.title) + '</a>'
+    + (s.access === 'read' ? '' : ' <span class="lbl">(original not read in full; taken from reports quoting it)</span>');
+}
+function html(d){
+  if(d.c){
+    return '<h2>' + fmt(d.c.n) + ' · ' + esc(d.c.label) + '</h2><div class="lbl">' + esc(d.c.place) + ', ' + esc(d.c.country) + ' · ' + esc(d.c.period) + '</div>'
+      + '<p>' + esc(d.c.summary) + '</p><p><span class="lbl">What the number is:</span> ' + KINDS[d.c.kind] + '</p>' + cites(d.c.sources);
+  }
+  var p = d.p, where = p.place === p.country ? p.country + ' (place not given)' : p.place + ', ' + p.country;
+  return '<h2>' + esc(who(p)) + '</h2><div class="lbl">' + esc(where) + ' · ' + esc(p.when_text) + '</div>'
+    + '<p>' + esc(p.summary) + '</p><p><i class="sw" style="display:inline-block;width:9px;height:9px;background:' + CAUSES[p.cause][1] + '"></i> ' + CAUSES[p.cause][0]
+    + '<br><span class="lbl">Who links it to the cuts:</span> ' + LINKS[p.link] + '</p>' + cites(p.sources);
+}
+function modelHtml(k){
+  var m = DATA.model[k];
+  return '<h2>' + esc(k) + '</h2><p>About <b>' + fmt(m.gross) + '</b> more deaths a year, modeled from cancelled US awards (another method: ' + fmt(m.net) + '). '
+    + m.cut_pct + '% of matched 2024 aid was cut.</p>' + cites([m.source_id]);
+}
+function show(h){
+  $('info').querySelector('.ibd').innerHTML = h;
+  $('info').hidden = false;
+}
+$('infoClose').onclick = function(){ $('info').hidden = true; };
+
+// --- Panels ---------------------------------------------------------
+
+function button(d, i, inner){ return '<button type="button" data-i="' + i + '">' + inner + '</button>'; }
+
+function lists(){
+  var now = people.filter(visible), cs = counts.filter(visible);
+  var kids = now.filter(function(d){ return /month|days|newborn|infant|baby/.test(d.p.age || '') || parseInt(d.p.age, 10) < 18 || /^Girl/.test(d.p.name); }).length;
+  $('tN').textContent = now.length;
+  $('tSub').textContent = now.length ? kids + ' of them children, in ' + new Set(now.map(function(d){ return d.p.country; })).size + ' countries' : '';
+
+  $('people').innerHTML = '<div class="l">Latest first</div>' + now.slice().reverse().map(function(d){
+    return button(d, marks.indexOf(d), '<i class="sw" style="background:' + CAUSES[d.p.cause][1] + '"></i><span>' + esc(who(d.p)) + ' <span class="lbl">' + esc(d.p.country) + ', ' + esc(d.p.when_text) + '</span></span>');
+  }).join('');
+
+  $('counts').hidden = !cs.length;
+  $('counts').innerHTML = '<div class="l">Local counts (may overlap the list above)</div>' + cs.slice().reverse().map(function(d){
+    return button(d, marks.indexOf(d), '<b class="num">' + d.c.n + '</b><span>' + esc(d.c.label) + ' <span class="lbl">' + esc(d.c.country) + '</span></span>');
+  }).join('');
+}
+$('tally').onclick = function(e){
+  var b = e.target.closest('button[data-i]');
+  if(!b){ return; }
+  show(html(marks[b.dataset.i]));
+  if(phone()){ $('info').scrollIntoView({block:'start'}); }
+};
+
+// The latest statement or event, with the number reported dead by then.
+function said(){
+  var c = DATA.claims.filter(function(c){ return idx(c.month) <= month; }).pop();
+  var n = people.filter(function(d){ return d.m <= idx(c.month); }).length;
+  $('said').firstElementChild.innerHTML = (c.who ? '<q>' + esc(c.text) + '</q>' : '<b>' + esc(c.text) + '</b>')
+    + '<small>' + (c.who ? esc(c.who) + ', ' : '') + esc(c.when_text) + (c.kind === 'denial' ? ' · on this map by the end of that month: ' + n + ' dead' : '') + '</small>';
+}
+
+function setMonth(m){
+  month = Math.max(0, Math.min(LAST, m));
+  $('when').textContent = monthName(month);
+  $('slider').value = month;
+  $('slider').setAttribute('aria-valuetext', monthName(month));
+  draw(); label(); lists(); said(); cursor();
+}
+
+// --- Layer list -----------------------------------------------------
+
+function cat(k, sw, text){ return '<button type="button" data-k="' + k + '" aria-pressed="' + !off[k] + '">' + sw + '<span>' + text + '</span></button>'; }
+function layer(k, text, cats){
+  return '<div class="lay"><label><input type="checkbox" data-layer="' + k + '"' + (off[k] ? '' : ' checked') + '><span>' + text + '</span></label>'
+    + (cats ? '<div class="cats">' + cats + '</div>' : '') + '</div>';
+}
+function sw(style, sq){ return '<i class="sw' + (sq ? ' sq' : '') + '" style="' + style + '"></i>'; }
+$('key').innerHTML = layer('people', 'People: one dot each',
+    Object.keys(CAUSES).map(function(k){ return cat(k, sw('background:' + CAUSES[k][1]), CAUSES[k][0]); }).join('')
+    + '<p>Who links the death to the cuts</p>'
+    + Object.keys(LINKS).map(function(k){ return cat('link-' + k, sw('border:1px solid var(--muted);background:' + (k === 'uncertain' ? 'none' : 'var(--muted)')), LINKS[k]); }).join(''))
+  + layer('counts', 'Local counts: numbered squares', Object.keys(KINDS).map(function(k){ return cat(k, sw('border:2px solid var(--fg)', true), KINDS[k]); }).join(''))
+  + layer('names', 'Names of that month’s dead')
+  + layer('model', 'Modeled deaths a year, by country', BINS.map(function(b, i){ return cat('bin' + i, sw('background:' + b[2], true), b[1]); }).join(''));
+
+function redraw(){ shade(); drawChart(); setMonth(month); }
+$('key').onchange = function(e){ off[e.target.dataset.layer] = !e.target.checked; redraw(); };
+$('key').onclick = function(e){
+  var b = e.target.closest('button');
+  if(!b){ return; }
+  off[b.dataset.k] = !off[b.dataset.k];
+  b.setAttribute('aria-pressed', !off[b.dataset.k]);
+  redraw();
+};
+
+// --- Timeline -------------------------------------------------------
+
+function stop(){ clearTimeout(timer); timer = null; $('play').innerHTML = '&#9654; Play'; }
+function step(){
+  if(month >= LAST){ stop(); return; }
+  setMonth(month + 1);
+  var n = people.filter(function(d){ return d.m === month && shown(d); }).length;
+  timer = setTimeout(step, PLAY_MS + n * PLAY_PER_DEATH);
+}
+$('play').onclick = function(){
+  if(timer){ stop(); return; }
+  if(month >= LAST){ setMonth(0); }
+  $('play').innerHTML = '&#10074;&#10074; Pause';
+  timer = setTimeout(step, PLAY_MS);
+};
+$('slider').max = LAST;
+$('slider').oninput = function(){ stop(); setMonth(+this.value); };
+
+var svg = $('chart'), PAD = {l:8, r:8, t:14, b:14}, cur = null;
+function el(tag, a, text){
+  var n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  Object.keys(a).forEach(function(k){ n.setAttribute(k, a[k]); });
+  if(text){ n.textContent = text; }
+  return svg.appendChild(n);
+}
+function slot(){ return ((svg.clientWidth || 800) - PAD.l - PAD.r) / MONTHS; }
+function drawChart(){
+  svg.innerHTML = '';
+  var h = svg.clientHeight || 90, s = slot(), floor = h - PAD.b;
+  cur = el('rect', {y:0, width:s, height:floor, fill:css('--muted'), opacity:0.22});
+  var most = d3.max(d3.rollup(people, function(v){ return v.length; }, function(d){ return d.m; }).values());
+  var unit = (floor - PAD.t) / most;
+
+  for(var m = 0; m < MONTHS; m++){
+    var x = PAD.l + m * s, top = floor;
+    Object.keys(CAUSES).forEach(function(k){
+      var n = people.filter(function(d){ return d.m === m && shown(d) && d.p.cause === k; }).length;
+      if(!n){ return; }
+      top -= n * unit;
+      el('rect', {x:x + s * 0.15, y:top, width:s * 0.7, height:Math.max(1, n * unit - 1), fill:CAUSES[k][1]});
+    });
+    if(m % 3 === 0){ el('text', {x:x + s / 2, y:h - 2, 'font-size':10, fill:css('--muted'), 'text-anchor':m ? 'middle' : 'start'}, phone() && m % 6 ? '' : monthName(m)); }
+  }
+  // Quote marks over the months of denials.
+  DATA.claims.forEach(function(c){
+    if(c.kind === 'denial'){ el('text', {x:PAD.l + (idx(c.month) + 0.5) * s, y:16, 'font-size':20, 'font-weight':700, 'font-family':'Georgia', fill:css('--fg'), 'text-anchor':'middle'}, '“').appendChild(
+      Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'title'), {textContent:c.who + ': ' + c.text})); }
+  });
+  cursor();
+}
+function cursor(){ if(cur){ cur.setAttribute('x', PAD.l + month * slot()); } }
+function pick(e){ stop(); setMonth(Math.floor((e.clientX - svg.getBoundingClientRect().left - PAD.l) / slot())); }
+svg.addEventListener('pointerdown', function(e){ svg.setPointerCapture(e.pointerId); pick(e); svg.onpointermove = pick; });
+['pointerup', 'pointercancel'].forEach(function(t){ svg.addEventListener(t, function(){ svg.onpointermove = null; }); });
+new ResizeObserver(drawChart).observe(svg);
+
+// --- Resizing -------------------------------------------------------
+
+// Desktop: drag a handle, or nudge it with the arrow keys.
+//   size() reads the panel now; set(px) applies; sign = which way grows it.
+function handle(id, axis, sign, size, set){
+  var h = $(id), from = null;
+  h.addEventListener('pointerdown', function(e){ h.setPointerCapture(e.pointerId); from = {at:e[axis], px:size()}; });
+  h.addEventListener('pointermove', function(e){ if(from){ set(from.px + sign * (e[axis] - from.at)); } });
+  h.addEventListener('pointerup', function(){ from = null; });
+  h.addEventListener('keydown', function(e){
+    var d = {ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1}[e.key];
+    if(d){ e.preventDefault(); set(size() + sign * d * NUDGE); }
+  });
+}
+function clampTo(name, lo, hi){ return function(px){ document.documentElement.style.setProperty(name, Math.max(lo, Math.min(hi(), px)) + 'px'); }; }
+function wide(){ return Math.min(SIDE_MAX, window.innerWidth / 2 - 40); }
+handle('edge', 'clientX', 1, function(){ return $('side').offsetWidth; }, clampTo('--sideW', SIDE_MIN, wide));
+handle('infoEdge', 'clientX', -1, function(){ return $('info').offsetWidth; }, clampTo('--infoW', SIDE_MIN, wide));
+handle('split', 'clientY', 1, function(){ return $('title').offsetHeight; }, clampTo('--topH', SECTION_MIN, function(){ return $('side').clientHeight - SECTION_MIN; }));
+
+// Phone: drag the bar to any map height, or tap to step 25/50/85%.
+var grab = $('grab'), drag = null, snap = 1;
+function setMapH(px){
+  var vh = window.innerHeight;
+  document.documentElement.style.setProperty('--mapH', Math.max(vh * MAP_MIN, Math.min(vh * MAP_MAX, px)) + 'px');
+}
+function snapTo(i){ snap = i; setMapH(window.innerHeight * SNAPS[i]); }
+grab.addEventListener('pointerdown', function(e){ grab.setPointerCapture(e.pointerId); drag = {y:e.clientY, h:$('map').offsetHeight, moved:false}; });
+grab.addEventListener('pointermove', function(e){
+  if(!drag){ return; }
+  var dy = e.clientY - drag.y;
+  if(Math.abs(dy) > TAP_PX){ drag.moved = true; }
+  if(drag.moved){ setMapH(drag.h + dy); }
+});
+grab.addEventListener('pointerup', function(){
+  if(!drag){ return; }
+  var share = $('map').offsetHeight / window.innerHeight;
+  if(drag.moved){ snap = d3.leastIndex(SNAPS, function(s){ return Math.abs(s - share); }); }
+  else { snapTo((snap + 1) % SNAPS.length); }
+  drag = null;
+});
+grab.addEventListener('keydown', function(e){
+  if(e.key === 'ArrowUp'){ e.preventDefault(); snapTo(Math.max(0, snap - 1)); }
+  if(e.key === 'ArrowDown'){ e.preventDefault(); snapTo(Math.min(SNAPS.length - 1, snap + 1)); }
+});
+new ResizeObserver(function(){ map.invalidateSize({pan:false}); }).observe($('map'));
+
+locateMe(map, {pads:pads, zoom:function(){ return ME_ZOOM; }});
+
+// --- About ----------------------------------------------------------
+
+$('srcList').innerHTML = Object.values(DATA.sources).map(function(s){ return '<li>' + cite(s) + '</li>'; }).join('');
+$('aboutBtn').onclick = function(){ $('about').style.display = 'flex'; };
+$('closeAbout').onclick = function(){ $('about').style.display = 'none'; };
+$('about').onclick = function(e){ if(e.target === this){ this.style.display = 'none'; } };
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ $('about').style.display = 'none'; } });
+
+// index.html#2025-03 opens at that month; otherwise at the latest, with everyone shown.
+spread();
+drawChart();
+setMonth(/^#20\d\d-\d\d$/.test(location.hash) ? idx(location.hash.slice(1)) : LAST);
+})();
+</script>
+</body>
+</html>
