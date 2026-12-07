@@ -161,7 +161,8 @@ var DATA = {
     "nyt-mar",
     "hb",
     "commondreams",
-    "bill"
+    "bill",
+    "nyt-jul"
    ]
   },
   {
@@ -457,7 +458,8 @@ var DATA = {
    "summary": "She hemorrhaged in labor. The hospital’s US-supplied ambulances had no fuel after the cuts, so villagers ran with her in a hammock toward the hospital, more than 10 miles off. She died on the way. She had two daughters.",
    "sources": [
     "nyt-jun",
-    "commondreams"
+    "commondreams",
+    "nyt-jul"
    ]
   },
   {
@@ -694,7 +696,8 @@ var DATA = {
    "sources": [
     "nyt-sep",
     "hb",
-    "bill"
+    "bill",
+    "nyt-jul"
    ]
   },
   {
@@ -1755,6 +1758,14 @@ var DATA = {
    "outlet": "New York Times",
    "title": "What the World's Richest Man Did to the World's Poorest Children (Kristof column)",
    "published": "2026-11-28",
+   "url": "https://www.nytimes.com/by/nicholas-kristof",
+   "access": "read"
+  },
+  "nyt-jul": {
+   "id": "nyt-jul",
+   "outlet": "New York Times",
+   "title": "U.S.A.I.D. Cuts Killed People. That's the Truth (Kristof column)",
+   "published": "2026-07-01",
    "url": "https://www.nytimes.com/by/nicholas-kristof",
    "access": "read"
   }
