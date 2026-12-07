@@ -953,9 +953,9 @@ var DATA = {
   {
    "id": 45,
    "name": "Jane Sunday",
-   "age": "baby",
+   "age": "15 months",
    "month": "2025-11",
-   "when_text": "by November 2025",
+   "when_text": "2025, by November",
    "date_basis": "latest",
    "place": "Kakuma refugee camp",
    "country": "Kenya",
@@ -964,7 +964,7 @@ var DATA = {
    "place_basis": "place",
    "cause": "hunger",
    "link": "account",
-   "summary": "Severe malnutrition after ration cuts. Her mother, Rovina Naboi, took her out of an understaffed clinic early to feed her other children.",
+   "summary": "Severe malnutrition after food rations were cut from February. Her mother, Rovina Naboi, took her out of an understaffed clinic early to feed her other children.",
    "sources": [
     "newyorker",
     "hb"
@@ -1778,7 +1778,7 @@ var DATA = {
    "title": "Rovina's Choice (documentary)",
    "published": "2025-11",
    "url": "https://www.youtube.com/watch?v=Oj0PsaP2ZqQ",
-   "access": "not read"
+   "access": "read"
   },
   "factcheck": {
    "id": "factcheck",
