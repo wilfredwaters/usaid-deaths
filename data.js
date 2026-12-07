@@ -143,6 +143,26 @@ var DATA = {
    ]
   },
   {
+   "id": 16,
+   "name": "Nada",
+   "age": "18 months",
+   "month": "2025-02",
+   "when_text": "February 2025",
+   "date_basis": "month",
+   "place": "Outskirts of Omdurman",
+   "country": "Sudan",
+   "lat": 15.7,
+   "lon": 32.38,
+   "place_basis": "area",
+   "cause": "hunger",
+   "link": "account",
+   "summary": "Her family lived on one meal a day from soup kitchens, 77% funded by USAID. Almost all those nearby shut overnight after the stop-work order. She was often too weak to cry, her mother said.",
+   "sources": [
+    "wapo-sudan",
+    "hb"
+   ]
+  },
+  {
    "id": 8,
    "name": "Achol Deng",
    "age": "8",
@@ -305,47 +325,27 @@ var DATA = {
    ]
   },
   {
-   "id": 16,
-   "name": "Nada",
-   "age": "18 months",
-   "month": "2025-03",
-   "when_text": "by late March 2025",
-   "date_basis": "latest",
-   "place": "Qoz Nafisa",
-   "country": "Sudan",
-   "lat": 15.95,
-   "lon": 32.52,
-   "place_basis": "area",
-   "cause": "hunger",
-   "link": "account",
-   "summary": "Her family lived on one meal a day from a USAID-supported soup kitchen, which shut after the stop-work order.",
-   "sources": [
-    "wapo-sudan",
-    "hb"
-   ]
-  },
-  {
    "id": 17,
    "name": "Omer",
    "age": "3",
    "month": "2025-03",
-   "when_text": "end of March 2025",
+   "when_text": "March 2025",
    "date_basis": "month",
-   "place": "Qoz Nafisa",
+   "place": "Outskirts of Omdurman",
    "country": "Sudan",
-   "lat": 15.95,
-   "lon": 32.52,
+   "lat": 15.7,
+   "lon": 32.38,
    "place_basis": "area",
    "cause": "hunger",
    "link": "account",
-   "summary": "Nada's brother. He lost his sight, then died of hunger.",
+   "summary": "Nada's brother. He lost his sight, then died asking for porridge, his mother said. The soup kitchen reopened in mid-May with other money.",
    "sources": [
     "wapo-sudan",
     "hb"
    ]
   },
   {
-   "id": 28,
+   "id": 29,
    "name": "Gbessey Kiadu",
    "age": "1",
    "month": "2025-03",
@@ -442,7 +442,7 @@ var DATA = {
    ]
   },
   {
-   "id": 27,
+   "id": 28,
    "name": "Yamah Freeman",
    "age": "21",
    "month": "2025-04",
@@ -528,21 +528,21 @@ var DATA = {
    "month": "2025-05",
    "when_text": "end of May 2025",
    "date_basis": "month",
-   "place": "Near Khartoum",
+   "place": "Quaz Nafisa",
    "country": "Sudan",
-   "lat": 15.65,
-   "lon": 32.5,
+   "lat": 16.0,
+   "lon": 32.55,
    "place_basis": "area",
    "cause": "other",
    "link": "health",
-   "summary": "Chest infection. His mother tried 11 health facilities; none had the medicine. A doctor said basic antibiotics, due from a disrupted US-funded program, probably would have cured him.",
+   "summary": "Chest infection. His mother carried him to 11 health facilities; none had the medicine. The clinic's physician said basic antibiotics probably would have cured him. A US-funded delivery due in February was frozen and had still not come when he died.",
    "sources": [
     "wapo-sudan",
     "hb"
    ]
   },
   {
-   "id": 29,
+   "id": 30,
    "name": "Ibrahim Koroma",
    "age": "newborn",
    "month": "2025-05",
@@ -562,7 +562,7 @@ var DATA = {
    ]
   },
   {
-   "id": 53,
+   "id": 54,
    "name": "Gbossay Conteh",
    "age": "39",
    "month": "2025-05",
@@ -581,7 +581,7 @@ var DATA = {
    ]
   },
   {
-   "id": 54,
+   "id": 55,
    "name": "James Kamara",
    "age": "32",
    "month": "2025-05",
@@ -600,7 +600,7 @@ var DATA = {
    ]
   },
   {
-   "id": 55,
+   "id": 56,
    "name": "Mommy Kargbo",
    "age": "27",
    "month": "2025-05",
@@ -620,6 +620,25 @@ var DATA = {
   },
   {
    "id": 26,
+   "name": "Mohammed Eliyas",
+   "age": "40",
+   "month": "2025-06",
+   "when_text": "June 2025",
+   "date_basis": "month",
+   "place": "Myanmar",
+   "country": "Myanmar",
+   "lat": 20.8,
+   "lon": 94.6,
+   "place_basis": "country",
+   "cause": "other",
+   "link": "account",
+   "summary": "Father of two. His family was down to one meal a day after food rations ended. He died by suicide; his son said he could not bear to see them hungry.",
+   "sources": [
+    "ap-myanmar"
+   ]
+  },
+  {
+   "id": 27,
    "name": "Girl in Makurungu",
    "age": "14",
    "month": "2025-06",
@@ -638,7 +657,7 @@ var DATA = {
    ]
   },
   {
-   "id": 36,
+   "id": 37,
    "name": "Daniella Kalenga",
    "age": "8",
    "month": "2025-06",
@@ -659,7 +678,7 @@ var DATA = {
    ]
   },
   {
-   "id": 30,
+   "id": 31,
    "name": "Nyagoa",
    "age": "1",
    "month": "2025-07",
@@ -679,7 +698,7 @@ var DATA = {
    ]
   },
   {
-   "id": 31,
+   "id": 32,
    "name": "Jibia Tusifu",
    "age": "10",
    "month": "2025-07",
@@ -701,7 +720,7 @@ var DATA = {
    ]
   },
   {
-   "id": 32,
+   "id": 33,
    "name": "Mohammad Omar",
    "age": "1",
    "month": "2025-07",
@@ -720,7 +739,7 @@ var DATA = {
    ]
   },
   {
-   "id": 33,
+   "id": 34,
    "name": "Daughter of Djidja and Daouda Amadou",
    "age": "5 months",
    "month": "2025-07",
@@ -739,7 +758,7 @@ var DATA = {
    ]
   },
   {
-   "id": 34,
+   "id": 35,
    "name": "Santina",
    "age": "7 months",
    "month": "2025-07",
@@ -758,7 +777,7 @@ var DATA = {
    ]
   },
   {
-   "id": 35,
+   "id": 36,
    "name": "John Abraham",
    "age": "1",
    "month": "2025-08",
@@ -778,7 +797,7 @@ var DATA = {
    ]
   },
   {
-   "id": 37,
+   "id": 38,
    "name": "Purity Wamboi",
    "age": "16",
    "month": "2025-09",
@@ -797,7 +816,7 @@ var DATA = {
    ]
   },
   {
-   "id": 38,
+   "id": 39,
    "name": "Mohamat",
    "age": "9 months",
    "month": "2025-09",
@@ -817,7 +836,7 @@ var DATA = {
    ]
   },
   {
-   "id": 39,
+   "id": 40,
    "name": "Shahnaz",
    "age": null,
    "month": "2025-09",
@@ -836,7 +855,7 @@ var DATA = {
    ]
   },
   {
-   "id": 40,
+   "id": 41,
    "name": "Shahnaz's daughter",
    "age": "newborn",
    "month": "2025-09",
@@ -855,7 +874,7 @@ var DATA = {
    ]
   },
   {
-   "id": 41,
+   "id": 42,
    "name": "Daulat Begi",
    "age": null,
    "month": "2025-09",
@@ -874,7 +893,7 @@ var DATA = {
    ]
   },
   {
-   "id": 42,
+   "id": 43,
    "name": "Javhar",
    "age": null,
    "month": "2025-09",
@@ -893,7 +912,7 @@ var DATA = {
    ]
   },
   {
-   "id": 43,
+   "id": 44,
    "name": "Maidamo",
    "age": null,
    "month": "2025-09",
@@ -912,7 +931,7 @@ var DATA = {
    ]
   },
   {
-   "id": 47,
+   "id": 48,
    "name": "Abdi Bari",
    "age": "2",
    "month": "2025-09",
@@ -932,7 +951,7 @@ var DATA = {
    ]
   },
   {
-   "id": 44,
+   "id": 45,
    "name": "Jane Sunday",
    "age": "baby",
    "month": "2025-11",
@@ -952,7 +971,7 @@ var DATA = {
    ]
   },
   {
-   "id": 45,
+   "id": 46,
    "name": "Rebecca Nyariaka",
    "age": "28",
    "month": "2025-12",
@@ -971,7 +990,7 @@ var DATA = {
    ]
   },
   {
-   "id": 46,
+   "id": 47,
    "name": "Abdullahi Ibrahim",
    "age": "10",
    "month": "2025-12",
@@ -990,7 +1009,7 @@ var DATA = {
    ]
   },
   {
-   "id": 48,
+   "id": 49,
    "name": "Fatima Lawan",
    "age": null,
    "month": "2025-12",
@@ -1009,7 +1028,7 @@ var DATA = {
    ]
   },
   {
-   "id": 49,
+   "id": 50,
    "name": "Bilikisu Usman",
    "age": null,
    "month": "2025-12",
@@ -1028,7 +1047,7 @@ var DATA = {
    ]
   },
   {
-   "id": 50,
+   "id": 51,
    "name": "Kabita Mukhiya",
    "age": "20",
    "month": "2025-12",
@@ -1047,7 +1066,7 @@ var DATA = {
    ]
   },
   {
-   "id": 51,
+   "id": 52,
    "name": "Mother of Joseph, Gift and Alumbwe",
    "age": null,
    "month": "2026-01",
@@ -1066,7 +1085,7 @@ var DATA = {
    ]
   },
   {
-   "id": 52,
+   "id": 53,
    "name": "Father of Joseph, Gift and Alumbwe",
    "age": null,
    "month": "2026-02",
@@ -1085,7 +1104,7 @@ var DATA = {
    ]
   },
   {
-   "id": 56,
+   "id": 57,
    "name": "Wife of Lual Garang",
    "age": "21",
    "month": "2026-11",
@@ -1104,7 +1123,7 @@ var DATA = {
    ]
   },
   {
-   "id": 57,
+   "id": 58,
    "name": "Adeng",
    "age": "15",
    "month": "2026-11",
@@ -1123,7 +1142,7 @@ var DATA = {
    ]
   },
   {
-   "id": 58,
+   "id": 59,
    "name": "Adeng's baby",
    "age": "newborn",
    "month": "2026-11",
@@ -1142,7 +1161,7 @@ var DATA = {
    ]
   },
   {
-   "id": 59,
+   "id": 60,
    "name": "James Taban",
    "age": "6",
    "month": "2026-11",
@@ -1161,7 +1180,7 @@ var DATA = {
    ]
   },
   {
-   "id": 60,
+   "id": 61,
    "name": "Mary Kujiang",
    "age": null,
    "month": "2026-11",
@@ -1215,6 +1234,22 @@ var DATA = {
   },
   {
    "id": 3,
+   "label": "Deaths at one clinic without medicine",
+   "n": 4,
+   "month": "2025-05",
+   "period": "February to May 2025",
+   "place": "Quaz Nafisa",
+   "country": "Sudan",
+   "lat": 16.3,
+   "lon": 32.8,
+   "kind": "attributed",
+   "summary": "A man with a scorpion bite, a woman with cholera, a diabetic who needed insulin, and Omran. The clinic's physician called these preventable: US-funded medicines due in February had not come.",
+   "sources": [
+    "wapo-sudan"
+   ]
+  },
+  {
+   "id": 4,
    "label": "HIV patients and families followed by ANDA",
    "n": 22,
    "month": "2025-06",
@@ -1230,7 +1265,7 @@ var DATA = {
    ]
   },
   {
-   "id": 4,
+   "id": 5,
    "label": "Rise in recorded HIV-positive deaths",
    "n": 55,
    "month": "2025-06",
@@ -1246,7 +1281,7 @@ var DATA = {
    ]
   },
   {
-   "id": 5,
+   "id": 6,
    "label": "After one clinic closed",
    "n": 7,
    "month": "2025-07",
@@ -1262,7 +1297,7 @@ var DATA = {
    ]
   },
   {
-   "id": 6,
+   "id": 7,
    "label": "Graves near a cholera clinic",
    "n": 36,
    "month": "2025-12",
@@ -1278,7 +1313,7 @@ var DATA = {
    ]
   },
   {
-   "id": 7,
+   "id": 8,
    "label": "Children dead of malnutrition complications",
    "n": 54,
    "month": "2025-12",
@@ -1294,7 +1329,7 @@ var DATA = {
    ]
   },
   {
-   "id": 8,
+   "id": 9,
    "label": "Newborns in one village",
    "n": 5,
    "month": "2026-03",
@@ -1310,7 +1345,7 @@ var DATA = {
    ]
   },
   {
-   "id": 9,
+   "id": 10,
    "label": "Extra deaths of HIV patients",
    "n": 486,
    "month": "2026-04",
@@ -1326,7 +1361,7 @@ var DATA = {
    ]
   },
   {
-   "id": 10,
+   "id": 11,
    "label": "Infants in one municipality",
    "n": 8,
    "month": "2026-08",
@@ -1342,7 +1377,7 @@ var DATA = {
    ]
   },
   {
-   "id": 11,
+   "id": 12,
    "label": "HIV-positive sex workers",
    "n": 24,
    "month": "2026-10",
@@ -1358,7 +1393,7 @@ var DATA = {
    ]
   },
   {
-   "id": 12,
+   "id": 13,
    "label": "After one maternity clinic closed",
    "n": 9,
    "month": "2026-11",
@@ -1374,7 +1409,7 @@ var DATA = {
    ]
   },
   {
-   "id": 13,
+   "id": 14,
    "label": "Children with HIV from one hospital",
    "n": 8,
    "month": "2026-11",
@@ -1390,7 +1425,7 @@ var DATA = {
    ]
   },
   {
-   "id": 14,
+   "id": 15,
    "label": "Patients of one laid-off health worker",
    "n": 8,
    "month": "2026-11",
@@ -1437,7 +1472,7 @@ var DATA = {
   {
    "id": 4,
    "month": "2025-05",
-   "when_text": "May 2025",
+   "when_text": "21 May 2025",
    "kind": "denial",
    "who": "Marco Rubio",
    "text": "No children are dying on my watch.",
@@ -1711,7 +1746,7 @@ var DATA = {
    "title": "In Sudan, where children clung to life, doctors say USAID cuts have been fatal",
    "published": "2025-06-29",
    "url": "https://www.washingtonpost.com/world/2025/06/29/sudan-usaid-funding-cuts-trump-musk/",
-   "access": "not read"
+   "access": "read"
   },
   "reuters-thai": {
    "id": "reuters-thai",
@@ -1727,7 +1762,7 @@ var DATA = {
    "title": "Starving children screaming for food as US aid cuts unleash devastation and death across Myanmar",
    "published": "2025-10-08",
    "url": "https://apnews.com/article/myanmar-usaid-thailand-trump-rubio-aid-7f6919a1863ceea2ddf6708e47bb88f0",
-   "access": "not read"
+   "access": "read"
   },
   "wsj": {
    "id": "wsj",
@@ -1758,7 +1793,7 @@ var DATA = {
    "outlet": "New York Times",
    "title": "What the World's Richest Man Did to the World's Poorest Children (Kristof column)",
    "published": "2026-11-28",
-   "url": "https://www.nytimes.com/by/nicholas-kristof",
+   "url": "https://www.nytimes.com/2026/11/28/opinion/elon-musk-usaid-south-sudan.html",
    "access": "read"
   },
   "nyt-jul": {
@@ -1766,7 +1801,7 @@ var DATA = {
    "outlet": "New York Times",
    "title": "U.S.A.I.D. Cuts Killed People. That's the Truth (Kristof column)",
    "published": "2026-07-01",
-   "url": "https://www.nytimes.com/by/nicholas-kristof",
+   "url": "https://www.nytimes.com/2026/07/01/opinion/usaid-elon-musk-doge.html",
    "access": "read"
   }
  },
