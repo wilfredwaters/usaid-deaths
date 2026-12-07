@@ -5,8 +5,8 @@ var DATA = {
    "name": "Pe Kha Lau",
    "age": "71",
    "month": "2025-02",
-   "when_text": "early February 2025",
-   "date_basis": "month",
+   "when_text": "2 February 2025",
+   "date_basis": "day",
    "place": "Umpiem Mai refugee camp",
    "country": "Thailand",
    "lat": 16.6,
@@ -14,7 +14,7 @@ var DATA = {
    "place_basis": "place",
    "cause": "other",
    "link": "account",
-   "summary": "Lung patient dependent on oxygen. Sent home when the US-funded, IRC-run camp hospital was ordered to close; she died four days later. Her family could not afford oxygen.",
+   "summary": "Lung patient dependent on oxygen. She had been in the US-funded, IRC-run camp hospital for three years when it was ordered to close. Four days after being sent home she became short of breath, and she died. Her family could not afford oxygen.",
    "sources": [
     "reuters-thai",
     "hb",
@@ -1754,7 +1754,7 @@ var DATA = {
    "title": "Burmese refugee dies after discharge from shut US-funded clinic, says family",
    "published": "2025-02-07",
    "url": "https://www.reuters.com/world/asia-pacific/burmese-refugee-dies-after-discharge-shut-us-funded-clinic-says-family-2025-02-07/",
-   "access": "not read"
+   "access": "read"
   },
   "ap-myanmar": {
    "id": "ap-myanmar",
