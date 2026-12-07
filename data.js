@@ -1080,6 +1080,101 @@ var DATA = {
    "sources": [
     "npr-zambia"
    ]
+  },
+  {
+   "id": 56,
+   "name": "Wife of Lual Garang",
+   "age": "21",
+   "month": "2026-11",
+   "when_text": "between spring 2025 and November 2026",
+   "date_basis": "latest",
+   "place": "Halbul",
+   "country": "South Sudan",
+   "lat": 8.9,
+   "lon": 27.6,
+   "place_basis": "area",
+   "cause": "birth",
+   "link": "account",
+   "summary": "Mother of two. She died giving birth at home, as did the baby, after the village clinic closed. The US had funded it through the UN Population Fund, which Trump defunded. Her husband: if it had been open, she'd be alive.",
+   "sources": [
+    "nyt-nov"
+   ]
+  },
+  {
+   "id": 57,
+   "name": "Adeng",
+   "age": "15",
+   "month": "2026-11",
+   "when_text": "between spring 2025 and November 2026",
+   "date_basis": "latest",
+   "place": "Halbul",
+   "country": "South Sudan",
+   "lat": 8.9,
+   "lon": 27.6,
+   "place_basis": "area",
+   "cause": "birth",
+   "link": "account",
+   "summary": "Had no prenatal care once the village's US-funded clinic closed. She gave birth at home and bled to death, her mother Angelina Awich said.",
+   "sources": [
+    "nyt-nov"
+   ]
+  },
+  {
+   "id": 58,
+   "name": "Adeng's baby",
+   "age": "newborn",
+   "month": "2026-11",
+   "when_text": "between spring 2025 and November 2026",
+   "date_basis": "latest",
+   "place": "Halbul",
+   "country": "South Sudan",
+   "lat": 8.9,
+   "lon": 27.6,
+   "place_basis": "area",
+   "cause": "birth",
+   "link": "account",
+   "summary": "Died after the home birth that killed Adeng.",
+   "sources": [
+    "nyt-nov"
+   ]
+  },
+  {
+   "id": 59,
+   "name": "James Taban",
+   "age": "6",
+   "month": "2026-11",
+   "when_text": "by November 2026",
+   "date_basis": "latest",
+   "place": "Juba",
+   "country": "South Sudan",
+   "lat": 4.85,
+   "lon": 31.6,
+   "place_basis": "place",
+   "cause": "hiv",
+   "link": "account",
+   "summary": "An orphan with HIV. The community health workers who took medicine to such children were fired. A volunteer gave Kristof his name and those of seven others from one hospital.",
+   "sources": [
+    "nyt-nov"
+   ]
+  },
+  {
+   "id": 60,
+   "name": "Mary Kujiang",
+   "age": null,
+   "month": "2026-11",
+   "when_text": "by November 2026",
+   "date_basis": "latest",
+   "place": "South Sudan",
+   "country": "South Sudan",
+   "lat": 7.3,
+   "lon": 30.3,
+   "place_basis": "country",
+   "cause": "hiv",
+   "link": "health",
+   "summary": "Neighbors found her body with her two small children, both HIV-positive, beside it. Told by a dismissed community health worker who had helped 40 people get their HIV medicine.",
+   "sources": [
+    "nyt-nov"
+   ]
   }
  ],
  "counts": [
@@ -1257,6 +1352,54 @@ var DATA = {
    "summary": "AFP confirmed at least 24 deaths through frontline health staff, among women in good health until the cuts.",
    "sources": [
     "afp-kenya"
+   ]
+  },
+  {
+   "id": 12,
+   "label": "After one maternity clinic closed",
+   "n": 9,
+   "month": "2026-11",
+   "period": "spring 2025 to November 2026",
+   "place": "Halbul",
+   "country": "South Sudan",
+   "lat": 8.7,
+   "lon": 27.3,
+   "kind": "attributed",
+   "summary": "Two women and seven babies, by Kristof's own incomplete count. Villagers said no mother or baby had died while the US-funded clinic was open. Includes Adeng, her baby and Lual Garang's wife, and may include stillbirths.",
+   "sources": [
+    "nyt-nov"
+   ]
+  },
+  {
+   "id": 13,
+   "label": "Children with HIV from one hospital",
+   "n": 8,
+   "month": "2026-11",
+   "period": "by November 2026",
+   "place": "Juba",
+   "country": "South Sudan",
+   "lat": 4.6,
+   "lon": 31.4,
+   "kind": "attributed",
+   "summary": "Orphans who had been receiving antiretrovirals. A volunteer gave Kristof each name. The youngest was James Taban.",
+   "sources": [
+    "nyt-nov"
+   ]
+  },
+  {
+   "id": 14,
+   "label": "Patients of one laid-off health worker",
+   "n": 8,
+   "month": "2026-11",
+   "period": "by November 2026",
+   "place": "South Sudan (place not given)",
+   "country": "South Sudan",
+   "lat": 6.4,
+   "lon": 30.6,
+   "kind": "attributed",
+   "summary": "Three of six orphans with AIDS and five of 28 mothers with HIV in Agnes Mindra's care before the cuts. May overlap other South Sudan records.",
+   "sources": [
+    "nyt-nov"
    ]
   }
  ],
@@ -1605,6 +1748,14 @@ var DATA = {
    "title": "Did the USAID cuts kill anyone? A fact-check (quotes Musk via Forbes)",
    "published": "2026",
    "url": "https://hesaidno.one/",
+   "access": "read"
+  },
+  "nyt-nov": {
+   "id": "nyt-nov",
+   "outlet": "New York Times",
+   "title": "What the World's Richest Man Did to the World's Poorest Children (Kristof column)",
+   "published": "2026-11-28",
+   "url": "https://www.nytimes.com/by/nicholas-kristof",
    "access": "read"
   }
  },
