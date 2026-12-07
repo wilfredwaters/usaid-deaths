@@ -12,16 +12,21 @@
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/proj4leaflet@1.0.2/src/proj4leaflet.js"></script>
 <script src="locate.js"></script>
+<script src="dock.js"></script>
 <script src="data.js"></script>
 <style>
 :root{
   --bg:#fff; --fg:#1d1d1f; --muted:#5f6368; --line:#d0d0d0; --panel:rgba(255,255,255,.96); --dead:#b3261e;
   --panelH:150px; --mapH:50svh;
+  --sideW:min(360px,34vw); --infoW:min(330px,32vw); --leftW:var(--sideW); --rightW:0px; --saidH:76px;
 }
+/* Docked panels: the map gets what they leave. */
+.noside{--leftW:0px}
+body:has(#info:not([hidden])){--rightW:var(--infoW)}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,"Segoe UI",Arial,sans-serif}
-#map{position:absolute;top:0;left:0;right:0;bottom:var(--panelH);background:#fff;z-index:0}
+#map{position:absolute;top:var(--saidH);left:var(--leftW);right:var(--rightW);bottom:var(--panelH);background:#fff;z-index:0}
 #grab{display:none}
-#panel{position:absolute;left:0;right:0;bottom:0;height:var(--panelH);background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;padding:6px 16px 8px;box-sizing:border-box}
+#panel{position:absolute;left:0;right:var(--rightW);bottom:0;height:var(--panelH);background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;padding:6px 16px 8px;box-sizing:border-box}
 #row{display:flex;align-items:center;gap:10px}
 #when{font:700 24px/1 Georgia,serif;min-width:112px}
 #slider{flex:1;min-width:80px}
@@ -30,19 +35,22 @@ button{font:13px sans-serif;padding:5px 10px;border:1px solid #888;border-radius
 a{color:#1a5fb4}
 #sheet{display:contents}
 /* What officials said, against the number reported dead by then. */
-#said{position:absolute;top:10px;left:calc(var(--sideW,360px) + 24px);right:24px;z-index:450;display:flex;justify-content:center;pointer-events:none}
-#said div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 14px;max-width:560px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.15)}
+#said{position:absolute;top:0;left:var(--leftW);right:var(--rightW);height:var(--saidH);z-index:450;display:flex;justify-content:center;align-items:center;overflow:auto;background:var(--bg);border-bottom:1px solid var(--line);box-sizing:border-box}
+#said div{padding:4px 14px;max-width:640px;max-height:100%;text-align:center;box-sizing:border-box}
 #said q,#said b{font:700 17px/1.25 Georgia,serif}
+#said a{white-space:nowrap}
 #said small{display:block;color:var(--muted);font-size:12px}
 /* Left panel: title and layers above, tallies below; both scroll. */
-#side{position:absolute;top:10px;left:10px;bottom:calc(var(--panelH) + 10px);width:var(--sideW,360px);z-index:500;display:flex;flex-direction:column;
-  background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.15);box-sizing:border-box}
+#side{position:absolute;top:0;left:0;bottom:var(--panelH);width:var(--sideW);z-index:500;display:flex;flex-direction:column;
+  background:var(--bg);border-right:1px solid var(--line);box-sizing:border-box}
+.noside #side{display:none}
 #title{flex:none;height:var(--topH,56%);overflow:auto;padding:8px 12px;box-sizing:border-box}
 #split{flex:none;height:10px;cursor:row-resize;touch-action:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
   background:linear-gradient(var(--muted),var(--muted)) center/36px 3px no-repeat}
 #edge,#infoEdge{position:absolute;top:0;bottom:0;width:10px;cursor:col-resize;touch-action:none}
 #edge{right:-5px}#infoEdge{left:-5px}
-#split:hover,#edge:hover,#infoEdge:hover,#split:focus,#edge:focus,#infoEdge:focus{outline:none;background-color:color-mix(in srgb,var(--muted) 25%,transparent)}
+#panelEdge{position:absolute;top:-5px;left:0;right:0;height:10px;z-index:600;cursor:row-resize;touch-action:none}
+#split:hover,#edge:hover,#infoEdge:hover,#panelEdge:hover,#split:focus,#edge:focus,#infoEdge:focus,#panelEdge:focus{outline:none;background-color:color-mix(in srgb,var(--muted) 25%,transparent)}
 #title h1{font:700 18px/1.2 Georgia,serif;margin:0 0 3px}
 #title .sub{font-size:12px;color:var(--muted);margin:0 0 6px}
 .lay label{display:flex;gap:7px;align-items:center;min-height:26px;font-size:13px;cursor:pointer}
@@ -63,8 +71,8 @@ a{color:#1a5fb4}
 .board .sw{width:9px;height:9px}
 .board button b.num{min-width:26px;text-align:right}
 .lbl{color:var(--muted)}
-#info{position:absolute;top:10px;right:10px;max-height:calc(100% - var(--panelH) - 110px);width:var(--infoW,330px);z-index:500;display:flex;flex-direction:column;
-  background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.15);box-sizing:border-box;font-size:13px}
+#info{position:absolute;top:0;right:0;bottom:0;width:var(--infoW);z-index:500;display:flex;flex-direction:column;
+  background:var(--bg);border-left:1px solid var(--line);box-sizing:border-box;font-size:13px}
 #info[hidden]{display:none}
 #info .ihd{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line)}
 #info .ihd button{font-size:11px;padding:2px 8px}
@@ -85,7 +93,7 @@ a{color:#1a5fb4}
 .nm span{position:absolute;white-space:nowrap;font:700 14px/1.1 Georgia,serif;color:#1d1d1f;
   text-shadow:-2px 0 #fff,2px 0 #fff,0 -2px #fff,0 2px #fff,-1px -1px #fff,1px 1px #fff,-1px 1px #fff,1px -1px #fff,0 0 6px #fff}
 /* Map/Globe switch, and the globe: an SVG over the map box, same size. */
-#views{position:absolute;top:10px;left:calc(var(--sideW,360px) + 24px);z-index:950;display:flex;border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#views{position:absolute;top:10px;right:10px;z-index:950;display:flex;border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 #views button{font:600 12px sans-serif;padding:6px 12px;border:2px solid #444;background:#fff;color:#222}
 #views button[aria-pressed="true"]{background:#222;color:#fff;border-color:#222}
 #views button:first-child{border-radius:16px 0 0 16px}
@@ -101,24 +109,16 @@ a{color:#1a5fb4}
 .gname text{font:700 14px Georgia,serif;fill:#1d1d1f;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;pointer-events:none}
 .gname line{stroke:#333}
 #info .ibd button{display:flex;gap:7px;align-items:baseline;width:100%;padding:3px 0;border:0;background:none;color:inherit;text-align:left}
-@media (max-width:1250px) and (min-width:701px){#views{top:auto;bottom:24px}}
-@media (min-width:1251px){#said{left:calc(var(--sideW,360px) + 165px)}}
+@media (max-width:1250px) and (min-width:701px){:root{--saidH:100px}#said q,#said b{font-size:14px}}
 #about{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px}
 #about .box{background:var(--bg);max-width:680px;max-height:85vh;overflow:auto;border-radius:10px;padding:18px 22px;box-shadow:0 4px 24px rgba(0,0,0,.3)}
 #about h2{font:700 20px Georgia,serif;margin:0 0 8px}#about h3{font-size:15px;margin:16px 0 4px}
-@media (min-width:701px){
-  body:has(#info:not([hidden])) .leaflet-right{right:0}
-  body:has(#info:not([hidden])) #said{right:calc(var(--infoW,330px) + 24px)}
-  .live #info{top:0;right:0;bottom:0;max-height:none;border-width:0 0 0 1px;border-radius:0}
-  .live #panel,body.live .leaflet-right,.live #gcredit{right:var(--infoW,330px)}
-  .live #globe .me-btn{right:calc(var(--infoW,330px) + 10px)}
-}
 /* Phone: map on top, a grab bar, then everything else in one scrolling sheet. */
 @media (max-width:700px){
   html,body{overflow:hidden}
   body{display:flex;flex-direction:column;height:100svh}
-  #said{position:static;flex:none;background:var(--bg);border-bottom:1px solid var(--line)}
-  #said div{border:0;box-shadow:none;background:none;padding:6px 12px;min-height:58px;box-sizing:border-box}
+  #said{position:static;flex:none;height:auto;background:var(--bg);border-bottom:1px solid var(--line)}
+  #said div{padding:6px 12px;min-height:58px;box-sizing:border-box}
   #said q,#said b{font-size:14px}
   #said small{font-size:11px}
   #map{position:relative;inset:auto;flex:none;height:var(--mapH)}
@@ -128,7 +128,8 @@ a{color:#1a5fb4}
   #panel{position:relative;height:140px;border-top:0;border-bottom:1px solid var(--line)}
   #when{font-size:19px;min-width:88px}
   #side{position:static;width:auto;border:0;border-radius:0;box-shadow:none;background:none}
-  #split,#edge,#infoEdge{display:none}
+  #split,#edge,#infoEdge,#panelEdge{display:none}
+  .noside #side{display:flex}
   #info{position:static;width:auto;max-height:none;border:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line)}
   #info .ibd{overflow:visible}
   .live #sheet{overflow-anchor:none}
@@ -140,13 +141,13 @@ a{color:#1a5fb4}
   .lay label,#play,#aboutBtn{min-height:36px}
   .cats button,.board button{min-height:28px;align-items:center}
   .nm span,.gname text{font-size:12px}
-  #views{top:8px;left:8px}
+  #views{top:8px;left:8px;right:auto}
 }
 @media (prefers-color-scheme:dark){
   :root{--bg:#17181b;--fg:#e8e8ea;--muted:#a0a3a8;--line:#3a3b40;--panel:rgba(23,24,27,.95);--dead:#ff8a80}
   #sheet button,#about button{background-color:#26272b;border-color:#555}
   .cats button,.board button{background:none!important}
-  #sheet a,#about a{color:#8fc1ff}
+  #sheet a,#about a,#said a{color:#8fc1ff}
 }
 </style>
 </head>
@@ -157,10 +158,12 @@ a{color:#1a5fb4}
 
 <div id="sheet">
 <div id="panel">
+  <div id="panelEdge" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the timeline" tabindex="0"></div>
   <div id="row">
     <button id="play">&#9654; Play</button>
     <span id="when"></span>
     <input id="slider" type="range" min="0" aria-label="Month">
+    <button id="speed" type="button" aria-label="Playback speed" title="Playback speed">1×</button>
   </div>
   <svg id="chart" role="img" aria-label="People reported dead each month, by cause, with the months of official denials marked"></svg>
 </div>
@@ -228,12 +231,14 @@ a{color:#1a5fb4}
 (function(){
 var FIRST_YEAR = 2025, MONTHS = 24;        // Jan 2025 to Dec 2026
 var LAST = MONTHS - 1;
-var PLAY_MS = 1100, PLAY_PER_DEATH = 350;  // months with more deaths hold longer
-var PLAY_PER_WORD = 200;                   // time to read the pinned report
+var PLAY_MS = 1400;                        // a month with deaths, or words from officials
+var QUIET_MS = PLAY_MS / 2;                // a month with neither
+var SPEEDS = [1, 2, 4, 0.5], speed = 0;
 var DOT_R = 6, COUNT_R = 13, GAP = 1.5;    // mark sizes and spacing, px
 var SETTLE = 150;                          // steps to push overlapping marks apart
 var SNAPS = [0.25, 0.5, 0.85], MAP_MIN = 0.15, MAP_MAX = 0.9, TAP_PX = 6;   // phone map height
 var PHONE_PX = 700, SIDE_MIN = 260, SIDE_MAX = 720, SECTION_MIN = 80, NUDGE = 20;
+var MAP_LEAST = 240, PANEL_MIN = 90;       // px of map the side panels must leave; shortest timeline
 var ME_ZOOM = 5;
 var HOME = [[-24, -14], [40, 101]];        // opens on the countries with reports
 var VIEW = {map:'map', globe:'globe'};
@@ -284,18 +289,15 @@ map.createPane('base').style.zIndex = 200;
 map.createPane('names').style.zIndex = 660;
 map.getPane('names').style.pointerEvents = 'none';
 
-function pads(){
-  if(phone()){ return {left:0, right:0}; }
-  return {left:$('side').offsetWidth + 20, right:$('info').hidden ? 0 : $('info').offsetWidth + 20};
-}
-// Meridians bulge east of the box's corner, so the feed side gets BULGE px more.
-var BULGE = 50;
+// Opens on HOME, and refits when a panel opens or closes, until the reader
+// moves the map. Meridians bulge east of the box's corner: BULGE px more.
+var BULGE = 50, atHome;
 function fitHome(){
-  var right = pads().right;
-  map.fitBounds(HOME, {paddingTopLeft:[pads().left, phone() ? 0 : 60], paddingBottomRight:[right ? right + BULGE : 0, 0], animate:false});
+  map.fitBounds(HOME, {paddingBottomRight:[phone() ? 0 : BULGE, 0], animate:false});
+  atHome = true;
 }
 fitHome();
-var homeZoom = map.getZoom();
+map.on('dragstart zoomstart', function(){ atHome = false; });
 
 // Shapes crossing 180° (Russia, Fiji) would smear across the map. d3 cuts
 // them at the antimeridian; identity-like projection keeps lon/lat.
@@ -344,10 +346,20 @@ marks.forEach(function(d){
     d.mark = L.marker(d.ll, {title:d.c.label, alt:d.c.label, icon:L.divIcon({className:'cnt', iconSize:[COUNT_R * 2, 20], html:'<span>' + d.c.n + '</span>'})});
   } else {
     d.mark = L.circleMarker(d.ll, {radius:DOT_R});
-    d.mark.on('mouseover', function(){ if(!phone() && !timer){ show(html(d)); } });
+    d.mark.on('mouseover', function(){ if(hovers()){ show(html(d)); } });
   }
-  d.mark.on('click', function(){ show(html(d)); });
+  d.mark.on('click', function(){ show(html(d)); keep(d); });
 });
+
+// Opening the panel moves the map, so only a click opens it. Once it is
+// open, pointing at a mark is enough.
+function hovers(){ return !phone() && !timer && !$('info').hidden; }
+// Keep a clicked mark in view when the panel takes part of the map.
+function keep(d){
+  if(phone() || atHome){ return; }
+  map.invalidateSize({animate:false});
+  map.panInside(d.mark.getLatLng(), {padding:[40, 40], animate:false});
+}
 
 // Push overlapping marks apart in screen space. Every mark takes part at
 // every month, so a dot never moves as the animation runs.
@@ -393,10 +405,10 @@ function spotsFor(w, h){
 }
 function hits(a, b, pad){ return a[0] < b[2] + pad && a[2] > b[0] - pad && a[1] < b[3] + pad && a[3] > b[1] - pad; }
 // Place a name for each item ({x, y, text}) clear of `dots` (boxes).
-// `left` is the x of the box's left edge: names keep clear of the panels.
+// `left` is the x of the map's left edge: names stay inside the map.
 // draw(item, spot, width, height, displaced) puts it on the map or globe.
 function placeNames(items, dots, left, draw){
-  var lo = left + pads().left, hi = left + $('map').clientWidth - pads().right;
+  var lo = left, hi = left + $('map').clientWidth;
   var size = phone() ? 12 : 14, h = size + 3, texts = [];
   items.forEach(function(d){
     var w = d.text.length * size * 0.57, spots = spotsFor(w, h);
@@ -485,14 +497,11 @@ function startFeed(){
   $('info').hidden = false;
   $('infoHd').textContent = 'Reports';
   $('sheet').scrollTop = $('info').querySelector('.ibd').scrollTop = 0;
-  makeRoom();
 }
 function endFeed(){
   document.body.classList.remove('live');
   $('infoHd').textContent = 'Details';
 }
-// Flat map: unless the reader has zoomed in, fit it beside the feed.
-function makeRoom(){ if(view === VIEW.map && feeding() && map.getZoom() <= homeZoom){ fitHome(); } }
 
 function feed(){
   if(!feeding()){ return; }
@@ -546,9 +555,10 @@ $('tally').onclick = $('info').querySelector('.ibd').onclick = function(e){
 // The latest statement or event, with the number reported dead by then.
 function said(){
   var c = DATA.claims.filter(function(c){ return idx(c.month) <= month; }).pop();
-  var n = people.filter(function(d){ return d.m <= idx(c.month); }).length;
+  var n = people.filter(function(d){ return d.m <= idx(c.month); }).length, src = DATA.sources[c.source_id];
   $('said').firstElementChild.innerHTML = (c.who ? '<q>' + esc(c.text) + '</q>' : '<b>' + esc(c.text) + '</b>')
-    + '<small>' + (c.who ? esc(c.who) + ', ' : '') + esc(c.when_text) + (c.kind === 'denial' ? ' · on this map by the end of that month: ' + n + ' dead' : '') + '</small>';
+    + '<small>' + (c.who ? esc(c.who) + ', ' : '') + esc(c.when_text) + (c.kind === 'denial' ? ' · ' + n + ' dead on this map by month’s end' : '')
+    + ' · <a href="' + esc(src.url) + '" target="_blank" rel="noopener">Source: ' + esc(src.outlet.split(' (')[0]) + '</a></small>';
 }
 
 function setMonth(m){
@@ -598,12 +608,9 @@ function stop(){
   if(pinned){ show(html(pinned)); } else { $('info').hidden = true; }
   renderGlobe();
 }
-// Hold each month long enough to read a newly pinned report.
 function hold(){
-  var n = people.filter(function(d){ return d.m === month && shown(d); }).length;
-  var isNew = feeding() && pinned && pinned.m === month;
-  var words = isNew ? (pinned.p || pinned.c).summary.split(' ').length : 0;
-  return PLAY_MS + Math.max(n * PLAY_PER_DEATH, words * PLAY_PER_WORD);
+  var eventful = marks.some(function(d){ return d.m === month && shown(d); }) || DATA.claims.some(function(c){ return idx(c.month) === month; });
+  return (eventful ? PLAY_MS : QUIET_MS) / SPEEDS[speed];
 }
 function step(){
   if(month >= LAST){ stop(); return; }
@@ -616,6 +623,11 @@ $('play').onclick = function(){
   startFeed();
   setMonth(month >= LAST ? 0 : month);
   timer = setTimeout(step, hold());
+};
+$('speed').onclick = function(){
+  speed = (speed + 1) % SPEEDS.length;
+  this.textContent = SPEEDS[speed] + '×';
+  if(timer){ clearTimeout(timer); timer = setTimeout(step, hold()); }
 };
 $('slider').max = LAST;
 $('slider').oninput = function(){ stop(); setMonth(+this.value); };
@@ -673,9 +685,11 @@ function handle(id, axis, sign, size, set){
   });
 }
 function clampTo(name, lo, hi){ return function(px){ document.documentElement.style.setProperty(name, Math.max(lo, Math.min(hi(), px)) + 'px'); }; }
-function wide(){ return Math.min(SIDE_MAX, window.innerWidth / 2 - 40); }
+function wide(){ return Math.min(SIDE_MAX, (window.innerWidth - MAP_LEAST) / 2); }
 handle('edge', 'clientX', 1, function(){ return $('side').offsetWidth; }, clampTo('--sideW', SIDE_MIN, wide));
 handle('infoEdge', 'clientX', -1, function(){ return $('info').offsetWidth; }, clampTo('--infoW', SIDE_MIN, wide));
+handle('panelEdge', 'clientY', -1, function(){ return $('panel').offsetHeight; }, clampTo('--panelH', PANEL_MIN, function(){ return window.innerHeight / 2; }));
+dock.tab({side:'left', at:'var(--leftW)', bottom:'var(--panelH)', off:'noside'});
 handle('split', 'clientY', 1, function(){ return $('title').offsetHeight; }, clampTo('--topH', SECTION_MIN, function(){ return $('side').clientHeight - SECTION_MIN; }));
 
 // Phone: drag the bar to any map height, or tap to step 25/50/85%.
@@ -703,7 +717,11 @@ grab.addEventListener('keydown', function(e){
   if(e.key === 'ArrowUp'){ e.preventDefault(); snapTo(Math.max(0, snap - 1)); }
   if(e.key === 'ArrowDown'){ e.preventDefault(); snapTo(Math.min(SNAPS.length - 1, snap + 1)); }
 });
-new ResizeObserver(function(){ map.invalidateSize({pan:false}); }).observe($('map'));
+new ResizeObserver(function(){
+  map.invalidateSize(phone() ? {pan:false} : {animate:false});
+  if(atHome && !phone()){ fitHome(); }
+  label();
+}).observe($('map'));
 
 // --- Globe ----------------------------------------------------------
 //
@@ -712,12 +730,11 @@ new ResizeObserver(function(){ map.invalidateSize({pan:false}); }).observe($('ma
 //
 //   setMonth --> centerOn() --> spinTo() --> renderGlobe()
 
-var SPIN_MS = 900;            // one turn; shorter than a month's hold
+var SPIN_MS = 900;            // one turn; at most half a month's hold while playing
 var NO_SPIN_DEG = 45;         // no turn while all the new dead are this close to the centre
 var SPREAD_DEG = 90;          // further apart than this: face the country with most
 var GLOBE_ZOOM = [1, 6];
 var BLOCK = 0.034, BLOCK_W = 10;   // block height (share of the radius) and width (px)
-var SAID_PX = 84;             // room for the quote above the globe on desktop
 var G = {rot:[-32, -12, 0], k:1, land:null, spinning:false};
 
 var gEl = $('globe');
@@ -750,10 +767,9 @@ function facing(at){ return degrees(at, [-G.rot[0], -G.rot[1]]) < 89; }
 
 function renderGlobe(){
   if(view !== VIEW.globe || !G.land){ return; }
-  var w = gEl.clientWidth, h = gEl.clientHeight, p = pads(), top = phone() ? 0 : SAID_PX;
-  var room = w - p.left - p.right;
+  var w = gEl.clientWidth, h = gEl.clientHeight;
   gSvg.attr('width', w).attr('height', h);
-  gProj.translate([p.left + room / 2, top + (h - top) / 2]).scale(Math.min(room, h - top) / 2 * 0.95 * G.k).rotate(G.rot);
+  gProj.translate([w / 2, h / 2]).scale(Math.min(w, h) / 2 * 0.95 * G.k).rotate(G.rot);
   gSphere.attr('d', gPath({type:'Sphere'}));
   gGrat.attr('d', gPath(d3.geoGraticule10()));
 
@@ -778,7 +794,7 @@ function renderGlobe(){
     .attr('width', BLOCK_W).attr('height', up)
     .attr('fill', function(d){ return CAUSES[d.p.cause][1]; }).attr('fill-opacity', function(d){ return d.p.link === 'uncertain' ? 0.45 : 1; })
     .attr('stroke', function(d){ return d.m === month ? '#111' : '#fff'; }).attr('stroke-width', function(d){ return d.m === month ? 2 : 1; })
-    .on('mouseenter', function(e, d){ if(!phone() && !timer){ show(html(d)); } });
+    .on('mouseenter', function(e, d){ if(hovers()){ show(html(d)); } });
 
   globeNames(blocks);
   var me = locate.me && facing([locate.me.lng, locate.me.lat]) ? [gProj([locate.me.lng, locate.me.lat])] : [];
@@ -817,7 +833,7 @@ function spinTo(to){
   from[0] = to[0] + ((from[0] - to[0] + 540) % 360 + 360) % 360 - 180;
   var turn = d3.interpolate(from, to);
   G.spinning = true;
-  gSvg.interrupt().transition().duration(SPIN_MS).ease(d3.easeCubicInOut)
+  gSvg.interrupt().transition().duration(timer ? Math.min(SPIN_MS, hold() / 2) : SPIN_MS).ease(d3.easeCubicInOut)
     .tween('spin', function(){ return function(t){ G.rot = turn(t); G.spinning = t < 1; renderGlobe(); }; })
     .on('interrupt', function(){ G.spinning = false; });
 }
@@ -841,12 +857,11 @@ function setView(v){
   $('map').classList.toggle('globe-on', v === VIEW.globe);
   $('views').querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.view === v); });
   if(v === VIEW.globe){ loadGlobe(); centerOn(); renderGlobe(); }
-  makeRoom();
 }
 $('views').onclick = function(e){ if(e.target.dataset.view){ setView(e.target.dataset.view); } };
 
 // My location: a button and blue dot on the map and the globe.
-var locate = locateMe(map, {pads:pads, zoom:function(){ return ME_ZOOM; },
+var locate = locateMe(map, {zoom:function(){ return ME_ZOOM; },
   where:function(){
     stop();
     var rot = G.rot.slice(), c = map.getCenter(), z = map.getZoom(), was = view;
@@ -854,8 +869,7 @@ var locate = locateMe(map, {pads:pads, zoom:function(){ return ME_ZOOM; },
   },
   go:function(me){
     if(view === VIEW.globe){ spinTo([-me.lng, -me.lat, 0]); return; }
-    var p = pads(), c = map.project([me.lat, me.lng], ME_ZOOM).add([(p.right - p.left) / 2, 0]);
-    map.setView(map.unproject(c, ME_ZOOM), ME_ZOOM, {animate:false});
+    map.setView([me.lat, me.lng], ME_ZOOM, {animate:false});
   }});
 gEl.appendChild(locate.button());
 

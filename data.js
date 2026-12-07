@@ -1459,16 +1459,16 @@ var DATA = {
    "kind": "event",
    "who": "Elon Musk",
    "text": "We spent the weekend feeding USAID into the wood chipper.",
-   "source_id": "hb"
+   "source_id": "x-chipper"
   },
   {
    "id": 3,
    "month": "2025-03",
-   "when_text": "March 2025",
+   "when_text": "3 March 2025",
    "kind": "denial",
    "who": "Elon Musk",
    "text": "No one has died as a result of a brief pause to do a sanity check on foreign aid funding. No one.",
-   "source_id": "factcheck"
+   "source_id": "x-noone"
   },
   {
    "id": 4,
@@ -1495,7 +1495,7 @@ var DATA = {
    "kind": "denial",
    "who": "Marco Rubio",
    "text": "No one has died because the United States has cut aid.",
-   "source_id": "wapo-drc"
+   "source_id": "state-gma"
   },
   {
    "id": 7,
@@ -1503,8 +1503,8 @@ var DATA = {
    "when_text": "28 June 2026",
    "kind": "denial",
    "who": "Elon Musk",
-   "text": "Cannot cite a single name of someone who died … Not a single name!",
-   "source_id": "npr-children"
+   "text": "They cannot cite a single name of someone who died … Not a single name!",
+   "source_id": "x-name"
   },
   {
    "id": 8,
@@ -1812,6 +1812,38 @@ var DATA = {
    "published": "2025-02-08",
    "url": "https://www.abc.net.au/news/2025-02-08/donald-trump-usaid-freeze-hit-thai-myanmar-migrant-camps/104908708",
    "access": "read"
+  },
+  "x-chipper": {
+   "id": "x-chipper",
+   "outlet": "Elon Musk on X",
+   "title": "Post about USAID and the wood chipper",
+   "published": "2025-02-03",
+   "url": "https://x.com/elonmusk/status/1886307316804263979",
+   "access": "not read"
+  },
+  "x-noone": {
+   "id": "x-noone",
+   "outlet": "Elon Musk on X",
+   "title": "Post saying no one has died",
+   "published": "2025-03-03",
+   "url": "https://x.com/elonmusk/status/1896616928988324143",
+   "access": "not read"
+  },
+  "x-name": {
+   "id": "x-name",
+   "outlet": "Elon Musk on X",
+   "title": "Post saying critics cannot cite a single name",
+   "published": "2026-06-28",
+   "url": "https://x.com/elonmusk/status/2071366974043537458",
+   "access": "not read"
+  },
+  "state-gma": {
+   "id": "state-gma",
+   "outlet": "US State Department",
+   "title": "Transcript, Secretary Rubio with George Stephanopoulos of Good Morning America",
+   "published": "2025-09-23",
+   "url": "https://www.state.gov/releases/office-of-the-spokesman/2025/09/secretary-of-state-marco-rubio-with-george-stephanopoulos-of-good-morning-america",
+   "access": "not read"
   }
  },
  "model": {
