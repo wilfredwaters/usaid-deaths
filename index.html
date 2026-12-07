@@ -71,6 +71,13 @@ a{color:#1a5fb4}
 #info .ibd{min-height:0;overflow:auto;padding:8px 12px}
 #info h2{font:700 17px/1.2 Georgia,serif;margin:0 0 2px}
 #info p{margin:6px 0}
+/* While playing: a full-height feed, with the month's first report pinned. */
+#pin{display:none}
+.live #pin{display:block;flex:none;max-height:60%;overflow:auto;padding:8px 12px;box-sizing:border-box;border-bottom:3px solid var(--dead)}
+.live #info .ibd{flex:1;overflow-anchor:none}
+.live #info h3{font-size:13px;margin:14px 0 0;color:var(--muted)}
+.live #info article{padding:8px 0;border-bottom:1px solid var(--line)}
+.live #info .ibd h2{font-size:15px}
 #info ul{margin:4px 0;padding-left:18px}
 /* Map marks */
 .cnt span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;border:2px solid #222;border-radius:4px;background:#fff;color:#222;font:700 11px sans-serif}
@@ -95,12 +102,16 @@ a{color:#1a5fb4}
 .gname line{stroke:#333}
 #info .ibd button{display:flex;gap:7px;align-items:baseline;width:100%;padding:3px 0;border:0;background:none;color:inherit;text-align:left}
 @media (max-width:1250px) and (min-width:701px){#views{top:auto;bottom:24px}}
+@media (min-width:1251px){#said{left:calc(var(--sideW,360px) + 165px)}}
 #about{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px}
 #about .box{background:var(--bg);max-width:680px;max-height:85vh;overflow:auto;border-radius:10px;padding:18px 22px;box-shadow:0 4px 24px rgba(0,0,0,.3)}
 #about h2{font:700 20px Georgia,serif;margin:0 0 8px}#about h3{font-size:15px;margin:16px 0 4px}
 @media (min-width:701px){
   body:has(#info:not([hidden])) .leaflet-right{right:0}
   body:has(#info:not([hidden])) #said{right:calc(var(--infoW,330px) + 24px)}
+  .live #info{top:0;right:0;bottom:0;max-height:none;border-width:0 0 0 1px;border-radius:0}
+  .live #panel,body.live .leaflet-right,.live #gcredit{right:var(--infoW,330px)}
+  .live #globe .me-btn{right:calc(var(--infoW,330px) + 10px)}
 }
 /* Phone: map on top, a grab bar, then everything else in one scrolling sheet. */
 @media (max-width:700px){
@@ -120,6 +131,10 @@ a{color:#1a5fb4}
   #split,#edge,#infoEdge{display:none}
   #info{position:static;width:auto;max-height:none;border:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line)}
   #info .ibd{overflow:visible}
+  .live #sheet{overflow-anchor:none}
+  .live #chart{display:none}
+  .live #panel{height:auto}
+  .live #pin{max-height:none}
   #tally{order:2;overflow:visible;padding:0 16px 24px}
   #title{order:1;height:auto;overflow:visible;padding:10px 16px}
   .lay label,#play,#aboutBtn{min-height:36px}
@@ -150,7 +165,8 @@ a{color:#1a5fb4}
   <svg id="chart" role="img" aria-label="People reported dead each month, by cause, with the months of official denials marked"></svg>
 </div>
 <div id="info" hidden>
-  <div class="ihd"><span class="l">Details</span><button type="button" id="infoClose">Close</button></div>
+  <div class="ihd"><span class="l" id="infoHd">Details</span><button type="button" id="infoClose">Close</button></div>
+  <div id="pin"></div>
   <div class="ibd"></div>
   <div id="infoEdge" role="separator" aria-orientation="vertical" aria-label="Drag to resize the details panel" tabindex="0"></div>
 </div>
@@ -192,7 +208,7 @@ a{color:#1a5fb4}
     <li>Stillbirths are not counted as people, nor are babies where a report leaves it unclear. Some local counts may include them.</li>
   </ul>
   <h3>Globe</h3>
-  <p>On the globe, a bar stands on each country, built from one block per person and colored by cause. A dark edge marks that month's dead. Bars rise straight up the screen so they read wherever the country sits. A taller bar means more people reported, not more deaths. Local counts appear on the flat map only. While playing, the globe turns to each month's dead.</p>
+  <p>On the globe, a bar stands on each country, built from one block per person and colored by cause. A dark edge marks that month's dead. Bars rise straight up the screen so they read wherever the country sits. A taller bar means more people reported, not more deaths. Local counts appear on the flat map only. While playing, the globe turns to each month's dead, and a panel shows every report so far with the month's first pinned on top.</p>
   <h3>Dates and places</h3>
   <p>Where a report gives no exact date, the person appears in the last month it can have been. Dashed dots are placed only by area or country. Dots are nudged apart so that none hides another.</p>
   <h3>The other side</h3>
@@ -213,6 +229,7 @@ a{color:#1a5fb4}
 var FIRST_YEAR = 2025, MONTHS = 24;        // Jan 2025 to Dec 2026
 var LAST = MONTHS - 1;
 var PLAY_MS = 1100, PLAY_PER_DEATH = 350;  // months with more deaths hold longer
+var PLAY_PER_WORD = 200;                   // time to read the pinned report
 var DOT_R = 6, COUNT_R = 13, GAP = 1.5;    // mark sizes and spacing, px
 var SETTLE = 150;                          // steps to push overlapping marks apart
 var SNAPS = [0.25, 0.5, 0.85], MAP_MIN = 0.15, MAP_MAX = 0.9, TAP_PX = 6;   // phone map height
@@ -271,7 +288,14 @@ function pads(){
   if(phone()){ return {left:0, right:0}; }
   return {left:$('side').offsetWidth + 20, right:$('info').hidden ? 0 : $('info').offsetWidth + 20};
 }
-map.fitBounds(HOME, {paddingTopLeft:[pads().left, phone() ? 0 : 60]});
+// Meridians bulge east of the box's corner, so the feed side gets BULGE px more.
+var BULGE = 50;
+function fitHome(){
+  var right = pads().right;
+  map.fitBounds(HOME, {paddingTopLeft:[pads().left, phone() ? 0 : 60], paddingBottomRight:[right ? right + BULGE : 0, 0], animate:false});
+}
+fitHome();
+var homeZoom = map.getZoom();
 
 // Shapes crossing 180° (Russia, Fiji) would smear across the map. d3 cuts
 // them at the antimeridian; identity-like projection keeps lon/lat.
@@ -320,7 +344,7 @@ marks.forEach(function(d){
     d.mark = L.marker(d.ll, {title:d.c.label, alt:d.c.label, icon:L.divIcon({className:'cnt', iconSize:[COUNT_R * 2, 20], html:'<span>' + d.c.n + '</span>'})});
   } else {
     d.mark = L.circleMarker(d.ll, {radius:DOT_R});
-    d.mark.on('mouseover', function(){ if(!phone()){ show(html(d)); } });
+    d.mark.on('mouseover', function(){ if(!phone() && !timer){ show(html(d)); } });
   }
   d.mark.on('click', function(){ show(html(d)); });
 });
@@ -369,8 +393,10 @@ function spotsFor(w, h){
 }
 function hits(a, b, pad){ return a[0] < b[2] + pad && a[2] > b[0] - pad && a[1] < b[3] + pad && a[3] > b[1] - pad; }
 // Place a name for each item ({x, y, text}) clear of `dots` (boxes).
+// `left` is the x of the box's left edge: names keep clear of the panels.
 // draw(item, spot, width, height, displaced) puts it on the map or globe.
-function placeNames(items, dots, draw){
+function placeNames(items, dots, left, draw){
+  var lo = left + pads().left, hi = left + $('map').clientWidth - pads().right;
   var size = phone() ? 12 : 14, h = size + 3, texts = [];
   items.forEach(function(d){
     var w = d.text.length * size * 0.57, spots = spotsFor(w, h);
@@ -378,6 +404,7 @@ function placeNames(items, dots, draw){
     function free(s, n){
       return !texts.some(function(t){ return hits(box(s), t, 0); }) && !dots.some(function(t){ return hits(box(s), t, n < NEAR ? 0 : CLEAR); });
     }
+    function open(s){ return box(s)[0] >= lo && box(s)[2] <= hi; }
     // Does the leader line to this spot cross someone else's mark?
     function crosses(s){
       var ex = s[0] > 0 ? s[0] : s[0] + w, ey = s[1] + h / 2;
@@ -386,7 +413,7 @@ function placeNames(items, dots, draw){
         return d3.range(0.05, 1, 0.05).some(function(f){ var x = d.x + ex * f, y = d.y + ey * f; return x > t[0] && x < t[2] && y > t[1] && y < t[3]; });
       });
     }
-    var i = spots.findIndex(function(s, n){ return free(s, n) && (n < NEAR || !crosses(s)); });
+    var i = spots.findIndex(function(s, n){ return free(s, n) && open(s) && (n < NEAR || !crosses(s)); });
     if(i < 0){ i = spots.findIndex(free); }
     if(i < 0){ return; }
     texts.push(box(spots[i]));
@@ -399,7 +426,7 @@ function label(){
   if(off.names){ return; }
   var dots = marks.filter(visible).map(function(d){ return [d.x - d.r, d.y - d.r, d.x + d.r, d.y + d.r]; });
   var items = fresh().map(function(d){ return {x:d.x, y:d.y, text:who(d.p), d:d}; });
-  placeNames(items, dots, function(it, s, w, h, displaced){
+  placeNames(items, dots, map.getPixelBounds().min.x, function(it, s, w, h, displaced){
     var line = '';
     if(displaced){
       line = '<svg width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible"><line x2="' + (s[0] > 0 ? s[0] - 2 : s[0] + w + 2) + '" y2="' + (s[1] + h / 2) + '" stroke="#333"/></svg>';
@@ -437,12 +464,51 @@ function modelHtml(k){
     + m.cut_pct + '% of matched 2024 aid was cut.</p>' + cites([m.source_id]);
 }
 function show(h){
+  stop();
   $('info').querySelector('.ibd').innerHTML = h;
   var was = $('info').hidden;
   $('info').hidden = false;
   if(was){ renderGlobe(); }
 }
-$('infoClose').onclick = function(){ $('info').hidden = true; renderGlobe(); };
+// Closing the feed while playing keeps it away until the next Play.
+$('infoClose').onclick = function(){ endFeed(); $('info').hidden = true; renderGlobe(); };
+
+// The feed, while playing: every report so far in full, newest month first.
+// A month's first report is pinned on top, until a later month has one.
+//
+//   Play --> startFeed() --> feed() each month --> stop(): the pinned
+//   report stays open as an ordinary details panel
+var pinned = null;
+function feeding(){ return document.body.classList.contains('live'); }
+function startFeed(){
+  document.body.classList.add('live');
+  $('info').hidden = false;
+  $('infoHd').textContent = 'Reports';
+  $('sheet').scrollTop = $('info').querySelector('.ibd').scrollTop = 0;
+  makeRoom();
+}
+function endFeed(){
+  document.body.classList.remove('live');
+  $('infoHd').textContent = 'Details';
+}
+// Flat map: unless the reader has zoomed in, fit it beside the feed.
+function makeRoom(){ if(view === VIEW.map && feeding() && map.getZoom() <= homeZoom){ fitHome(); } }
+
+function feed(){
+  if(!feeding()){ return; }
+  var months = d3.groups(marks.filter(visible), function(d){ return d.m; }).sort(function(a, b){ return b[0] - a[0]; });
+  pinned = months.length ? months[0][1][0] : null;
+
+  // New reports go in above. A reader who has scrolled down keeps their place.
+  var box = phone() ? $('sheet') : $('info').querySelector('.ibd');
+  var below = box.scrollTop ? box.scrollHeight - box.scrollTop : 0;
+  $('pin').innerHTML = pinned ? '<div class="l">First report, ' + monthName(pinned.m) + '</div>' + html(pinned) : 'No deaths reported yet.';
+  $('info').querySelector('.ibd').innerHTML = months.map(function(g){
+    var rest = g[1].filter(function(d){ return d !== pinned; });
+    return rest.length ? '<h3>' + monthName(g[0]) + '</h3>' + rest.map(function(d){ return '<article>' + html(d) + '</article>'; }).join('') : '';
+  }).join('');
+  box.scrollTop = below ? box.scrollHeight - below : 0;
+}
 
 // Everyone shown so far in one country, for a tapped bar.
 function countryHtml(name){
@@ -490,7 +556,7 @@ function setMonth(m){
   $('when').textContent = monthName(month);
   $('slider').value = month;
   $('slider').setAttribute('aria-valuetext', monthName(month));
-  draw(); label(); lists(); said(); cursor();
+  draw(); label(); lists(); feed(); said(); cursor();
   if(view === VIEW.globe){ centerOn(); renderGlobe(); }
 }
 
@@ -522,18 +588,34 @@ $('key').onclick = function(e){
 
 // --- Timeline -------------------------------------------------------
 
-function stop(){ clearTimeout(timer); timer = null; $('play').innerHTML = '&#9654; Play'; }
+function stop(){
+  if(!timer){ return; }
+  clearTimeout(timer);
+  timer = null;
+  $('play').innerHTML = '&#9654; Play';
+  if(!feeding()){ return; }
+  endFeed();
+  if(pinned){ show(html(pinned)); } else { $('info').hidden = true; }
+  renderGlobe();
+}
+// Hold each month long enough to read a newly pinned report.
+function hold(){
+  var n = people.filter(function(d){ return d.m === month && shown(d); }).length;
+  var isNew = feeding() && pinned && pinned.m === month;
+  var words = isNew ? (pinned.p || pinned.c).summary.split(' ').length : 0;
+  return PLAY_MS + Math.max(n * PLAY_PER_DEATH, words * PLAY_PER_WORD);
+}
 function step(){
   if(month >= LAST){ stop(); return; }
   setMonth(month + 1);
-  var n = people.filter(function(d){ return d.m === month && shown(d); }).length;
-  timer = setTimeout(step, PLAY_MS + n * PLAY_PER_DEATH);
+  timer = setTimeout(step, hold());
 }
 $('play').onclick = function(){
   if(timer){ stop(); return; }
-  if(month >= LAST){ setMonth(0); }
   $('play').innerHTML = '&#10074;&#10074; Pause';
-  timer = setTimeout(step, PLAY_MS);
+  startFeed();
+  setMonth(month >= LAST ? 0 : month);
+  timer = setTimeout(step, hold());
 };
 $('slider').max = LAST;
 $('slider').oninput = function(){ stop(); setMonth(+this.value); };
@@ -696,7 +778,7 @@ function renderGlobe(){
     .attr('width', BLOCK_W).attr('height', up)
     .attr('fill', function(d){ return CAUSES[d.p.cause][1]; }).attr('fill-opacity', function(d){ return d.p.link === 'uncertain' ? 0.45 : 1; })
     .attr('stroke', function(d){ return d.m === month ? '#111' : '#fff'; }).attr('stroke-width', function(d){ return d.m === month ? 2 : 1; })
-    .on('mouseenter', function(e, d){ if(!phone()){ show(html(d)); } });
+    .on('mouseenter', function(e, d){ if(!phone() && !timer){ show(html(d)); } });
 
   globeNames(blocks);
   var me = locate.me && facing([locate.me.lng, locate.me.lat]) ? [gProj([locate.me.lng, locate.me.lat])] : [];
@@ -710,7 +792,7 @@ function globeNames(blocks){
   if(off.names || G.spinning){ return; }
   var items = fresh().filter(function(d){ return bars.some(function(b){ return b.name === d.p.country && facing(b.at); }); })
     .map(function(d){ return {x:d.gx, y:d.gy, text:who(d.p)}; });
-  placeNames(items, blocks, function(it, s, w, h, displaced){
+  placeNames(items, blocks, 0, function(it, s, w, h, displaced){
     var g = gLay.names.append('g').attr('class', 'gname').attr('transform', 'translate(' + it.x + ',' + it.y + ')');
     var right = s[0] < -w / 2 - 1;   // left of the bar: align the text's end
     if(displaced){ g.append('line').attr('x2', right ? s[0] + w + 2 : s[0] - 2).attr('y2', s[1] + h / 2); }
@@ -759,6 +841,7 @@ function setView(v){
   $('map').classList.toggle('globe-on', v === VIEW.globe);
   $('views').querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.view === v); });
   if(v === VIEW.globe){ loadGlobe(); centerOn(); renderGlobe(); }
+  makeRoom();
 }
 $('views').onclick = function(e){ if(e.target.dataset.view){ setView(e.target.dataset.view); } };
 
