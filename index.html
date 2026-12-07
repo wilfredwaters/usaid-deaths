@@ -181,7 +181,7 @@ a{color:#1a5fb4}
   <ul>
     <li><b>People</b> (dots): individuals described in press or human rights reports. Most are named.</li>
     <li><b>Local counts</b> (numbered squares): tallies by clinics, aid groups, reporters or researchers. They may include some of the people shown as dots, and they measure different things: some are deaths a source blames on the cuts, others a rise or a total. Each says which.</li>
-    <li><b>Modeled deaths by country</b> (shading, off at first): lives a year that cancelled awards had been saving, by the Center for Global Development's 2025 gross estimate. They cover only awards explicitly cancelled, and the authors say they probably understate the cuts.</li>
+    <li><b>Modeled deaths by country</b> (shading): lives a year that cancelled awards had been saving, by the Center for Global Development's 2025 gross estimate. They cover only awards explicitly cancelled, and the authors say they probably understate the cuts.</li>
   </ul>
   <h3>How sure is the link to the cuts?</h3>
   <p>No one can prove what would have happened to one person had aid continued. So each person is marked by who makes the link: a health worker or medical record; family, community or reporter; or a source that itself calls the link uncertain. War, poverty and weak governments also played a part in many of these deaths.</p>
@@ -244,7 +244,7 @@ function monthName(m){ return NAMES[m % 12] + ' ' + (FIRST_YEAR + Math.floor(m /
 var people = DATA.people.map(function(p){ return {p:p, m:idx(p.month), r:DOT_R}; });
 var counts = DATA.counts.map(function(c){ return {c:c, m:idx(c.month), r:COUNT_R}; });
 var marks = people.concat(counts);
-var off = {model:true};     // layers and categories switched off
+var off = {};     // layers and categories switched off
 var month = LAST, timer = null;
 
 function shown(d){
