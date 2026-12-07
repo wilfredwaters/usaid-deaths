@@ -912,6 +912,26 @@ var DATA = {
    ]
   },
   {
+   "id": 47,
+   "name": "Abdi Bari",
+   "age": "2",
+   "month": "2025-09",
+   "when_text": "a few months before December 2025",
+   "date_basis": "approx",
+   "place": "Displacement camp outside Mogadishu",
+   "country": "Somalia",
+   "lat": 2.1,
+   "lon": 45.2,
+   "place_basis": "area",
+   "cause": "hunger",
+   "link": "account",
+   "summary": "Mercy Corps cut his family’s nutrition aid after losing 80% of its USAID funding for Somalia. Weak from hunger, his mother was still breastfeeding him when he fell sick. With no care in the camp she walked about 5 miles to a hospital, too late.",
+   "sources": [
+    "wsj",
+    "hb"
+   ]
+  },
+  {
    "id": 44,
    "name": "Jane Sunday",
    "age": "baby",
@@ -967,26 +987,6 @@ var DATA = {
    "summary": "Severe asthma attack. The clinic's drugs, once free through USAID, now had to be paid for. A clinic nurse said the cost was too much for the family.",
    "sources": [
     "npr-children"
-   ]
-  },
-  {
-   "id": 47,
-   "name": "Abdi Bari",
-   "age": "2",
-   "month": "2025-12",
-   "when_text": "2025",
-   "date_basis": "latest",
-   "place": "Displacement camp, Somalia",
-   "country": "Somalia",
-   "lat": 4.5,
-   "lon": 45.0,
-   "place_basis": "country",
-   "cause": "hunger",
-   "link": "account",
-   "summary": "Diarrhea and dehydration. US support delivered by Mercy Corps had been cut by 80%, and there was no care in the camp.",
-   "sources": [
-    "wsj",
-    "hb"
    ]
   },
   {
@@ -1732,10 +1732,10 @@ var DATA = {
   "wsj": {
    "id": "wsj",
    "outlet": "Wall Street Journal",
-   "title": "Report by Betsy McKay and Caroline Kimeu on rising child deaths",
-   "published": "2025",
+   "title": "For First Time in Decades, Child Deaths Will Rise This Year",
+   "published": "2025-12-04",
    "url": "https://www.wsj.com/health/for-first-time-in-decades-child-deaths-will-rise-this-year-92c67b51",
-   "access": "not read"
+   "access": "read"
   },
   "newyorker": {
    "id": "newyorker",
