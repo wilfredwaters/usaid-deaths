@@ -4,6 +4,8 @@ Month-by-month map of people reported to have died after the US froze and
 cancelled foreign aid in 2025, set against official claims that no one did.
 Content warning: deaths of children, suicide.
 
+Live: https://wilfredwaters.github.io/usaid-deaths/
+
 ## Evidence
 
     data/*.csv --> data/evidence.db (SQLite, checked by schema.sql) --> data.js

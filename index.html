@@ -77,6 +77,24 @@ a{color:#1a5fb4}
 .nm{pointer-events:none}
 .nm span{position:absolute;white-space:nowrap;font:700 14px/1.1 Georgia,serif;color:#1d1d1f;
   text-shadow:-2px 0 #fff,2px 0 #fff,0 -2px #fff,0 2px #fff,-1px -1px #fff,1px 1px #fff,-1px 1px #fff,1px -1px #fff,0 0 6px #fff}
+/* Map/Globe switch, and the globe: an SVG over the map box, same size. */
+#views{position:absolute;top:10px;left:calc(var(--sideW,360px) + 24px);z-index:950;display:flex;border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#views button{font:600 12px sans-serif;padding:6px 12px;border:2px solid #444;background:#fff;color:#222}
+#views button[aria-pressed="true"]{background:#222;color:#fff;border-color:#222}
+#views button:first-child{border-radius:16px 0 0 16px}
+#views button:last-child{border-radius:0 16px 16px 0;border-left:0}
+#globe{position:absolute;inset:0;z-index:900;background:#fff;cursor:grab;touch-action:none}
+#globe[hidden]{display:none}
+#globe:active{cursor:grabbing}
+#globe svg{display:block}
+#globe .bar{cursor:pointer}
+#globe .me-btn{position:absolute;right:10px;bottom:24px}
+#map.globe-on .leaflet-control-container{display:none}
+#gcredit{position:absolute;right:4px;bottom:2px;font:11px sans-serif;color:#666;background:rgba(255,255,255,.8);padding:1px 4px}
+.gname text{font:700 14px Georgia,serif;fill:#1d1d1f;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.gname line{stroke:#333}
+#info .ibd button{display:flex;gap:7px;align-items:baseline;width:100%;padding:3px 0;border:0;background:none;color:inherit;text-align:left}
+@media (max-width:1250px) and (min-width:701px){#views{top:auto;bottom:24px}}
 #about{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px}
 #about .box{background:var(--bg);max-width:680px;max-height:85vh;overflow:auto;border-radius:10px;padding:18px 22px;box-shadow:0 4px 24px rgba(0,0,0,.3)}
 #about h2{font:700 20px Georgia,serif;margin:0 0 8px}#about h3{font-size:15px;margin:16px 0 4px}
@@ -106,7 +124,8 @@ a{color:#1a5fb4}
   #title{order:1;height:auto;overflow:visible;padding:10px 16px}
   .lay label,#play,#aboutBtn{min-height:36px}
   .cats button,.board button{min-height:28px;align-items:center}
-  .nm span{font-size:12px}
+  .nm span,.gname text{font-size:12px}
+  #views{top:8px;left:8px}
 }
 @media (prefers-color-scheme:dark){
   :root{--bg:#17181b;--fg:#e8e8ea;--muted:#a0a3a8;--line:#3a3b40;--panel:rgba(23,24,27,.95);--dead:#ff8a80}
@@ -118,7 +137,7 @@ a{color:#1a5fb4}
 </head>
 <body>
 <div id="said" aria-live="polite"><div></div></div>
-<div id="map"></div>
+<div id="map"><div id="views" role="group" aria-label="View"><button type="button" data-view="map">Map</button><button type="button" data-view="globe">Globe</button></div><div id="globe" hidden><div id="gcredit">Natural Earth borders · drag to spin, scroll to zoom</div></div></div>
 <button id="grab" type="button" aria-label="Drag or tap to resize the map"><span></span></button>
 
 <div id="sheet">
@@ -172,6 +191,8 @@ a{color:#1a5fb4}
     <li>Atul Gawande, who ran global health at USAID, says his team has individual reports of more than 1,200 deaths. We found no public list.</li>
     <li>Stillbirths are not counted as people, nor are babies where a report leaves it unclear. Some local counts may include them.</li>
   </ul>
+  <h3>Globe</h3>
+  <p>On the globe, a bar stands on each country, built from one block per person and colored by cause. A dark edge marks that month's dead. Bars rise straight up the screen so they read wherever the country sits. A taller bar means more people reported, not more deaths. Local counts appear on the flat map only. While playing, the globe turns to each month's dead.</p>
   <h3>Dates and places</h3>
   <p>Where a report gives no exact date, the person appears in the last month it can have been. Dashed dots are placed only by area or country. Dots are nudged apart so that none hides another.</p>
   <h3>The other side</h3>
@@ -197,7 +218,9 @@ var SETTLE = 150;                          // steps to push overlapping marks ap
 var SNAPS = [0.25, 0.5, 0.85], MAP_MIN = 0.15, MAP_MAX = 0.9, TAP_PX = 6;   // phone map height
 var PHONE_PX = 700, SIDE_MIN = 260, SIDE_MAX = 720, SECTION_MIN = 80, NUDGE = 20;
 var ME_ZOOM = 5;
-var VIEW = [[-24, -14], [40, 101]];        // opens on the countries with reports
+var HOME = [[-24, -14], [40, 101]];        // opens on the countries with reports
+var VIEW = {map:'map', globe:'globe'};
+var view = VIEW.map;
 
 var CAUSES = {hiv:['HIV / AIDS', '#c2255c'], hunger:['Hunger', '#e07b00'], malaria:['Malaria', '#2b8a3e'],
   cholera:['Cholera', '#1971c2'], birth:['Childbirth', '#7048e8'], other:['Other or untreated illness', '#495057']};
@@ -248,7 +271,7 @@ function pads(){
   if(phone()){ return {left:0, right:0}; }
   return {left:$('side').offsetWidth + 20, right:$('info').hidden ? 0 : $('info').offsetWidth + 20};
 }
-map.fitBounds(VIEW, {paddingTopLeft:[pads().left, phone() ? 0 : 60]});
+map.fitBounds(HOME, {paddingTopLeft:[pads().left, phone() ? 0 : 60]});
 
 // Shapes crossing 180° (Russia, Fiji) would smear across the map. d3 cuts
 // them at the antimeridian; identity-like projection keeps lon/lat.
@@ -283,9 +306,12 @@ fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json').then(
 function bin(n){ return BINS.filter(function(b){ return n >= b[0]; }).length - 1; }
 function shade(){
   Object.keys(shapes).forEach(function(k){
-    var b = bin(DATA.model[k].gross);
-    shapes[k].setStyle({fillColor:off.model || off['bin' + b] ? '#d9d9dc' : BINS[b][2]});
+    shapes[k].setStyle({fillColor:landFill(k)});
   });
+}
+function landFill(name){
+  var m = DATA.model[name], b = m && bin(m.gross);
+  return !m || off.model || off['bin' + b] ? '#d9d9dc' : BINS[b][2];
 }
 
 marks.forEach(function(d){
@@ -342,26 +368,45 @@ function spotsFor(w, h){
   return out;
 }
 function hits(a, b, pad){ return a[0] < b[2] + pad && a[2] > b[0] - pad && a[1] < b[3] + pad && a[3] > b[1] - pad; }
+// Place a name for each item ({x, y, text}) clear of `dots` (boxes).
+// draw(item, spot, width, height, displaced) puts it on the map or globe.
+function placeNames(items, dots, draw){
+  var size = phone() ? 12 : 14, h = size + 3, texts = [];
+  items.forEach(function(d){
+    var w = d.text.length * size * 0.57, spots = spotsFor(w, h);
+    function box(s){ return [d.x + s[0], d.y + s[1], d.x + s[0] + w, d.y + s[1] + h]; }
+    function free(s, n){
+      return !texts.some(function(t){ return hits(box(s), t, 0); }) && !dots.some(function(t){ return hits(box(s), t, n < NEAR ? 0 : CLEAR); });
+    }
+    // Does the leader line to this spot cross someone else's mark?
+    function crosses(s){
+      var ex = s[0] > 0 ? s[0] : s[0] + w, ey = s[1] + h / 2;
+      return dots.some(function(t){
+        if(d.x >= t[0] && d.x <= t[2] && d.y >= t[1] && d.y <= t[3]){ return false; }   // its own
+        return d3.range(0.05, 1, 0.05).some(function(f){ var x = d.x + ex * f, y = d.y + ey * f; return x > t[0] && x < t[2] && y > t[1] && y < t[3]; });
+      });
+    }
+    var i = spots.findIndex(function(s, n){ return free(s, n) && (n < NEAR || !crosses(s)); });
+    if(i < 0){ i = spots.findIndex(free); }
+    if(i < 0){ return; }
+    texts.push(box(spots[i]));
+    draw(d, spots[i], w, h, i >= NEAR);
+  });
+}
+function fresh(){ return people.filter(function(d){ return d.m === month && visible(d); }); }
 function label(){
   names.clearLayers();
   if(off.names){ return; }
-  var size = phone() ? 12 : 14, h = size + 3, texts = [];
   var dots = marks.filter(visible).map(function(d){ return [d.x - d.r, d.y - d.r, d.x + d.r, d.y + d.r]; });
-  people.filter(function(d){ return d.m === month && visible(d); }).forEach(function(d){
-    var text = who(d.p), w = text.length * size * 0.57, spots = spotsFor(w, h);
-    function box(s){ return [d.x + s[0], d.y + s[1], d.x + s[0] + w, d.y + s[1] + h]; }
-    var i = spots.findIndex(function(s, n){
-      return !texts.some(function(t){ return hits(box(s), t, 0); }) && !dots.some(function(t){ return hits(box(s), t, n < NEAR ? 0 : CLEAR); });
-    });
-    if(i < 0){ return; }
-    var s = spots[i], line = '';
-    texts.push(box(s));
-    if(i >= NEAR){
+  var items = fresh().map(function(d){ return {x:d.x, y:d.y, text:who(d.p), d:d}; });
+  placeNames(items, dots, function(it, s, w, h, displaced){
+    var line = '';
+    if(displaced){
       line = '<svg width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible"><line x2="' + (s[0] > 0 ? s[0] - 2 : s[0] + w + 2) + '" y2="' + (s[1] + h / 2) + '" stroke="#333"/></svg>';
     }
     var side = s[0] < -w ? 'right:' + (-s[0] - w) + 'px' : 'left:' + s[0] + 'px';
-    L.marker(d.mark.getLatLng(), {pane:'names', interactive:false, keyboard:false, icon:L.divIcon({className:'nm', iconSize:[0, 0],
-      html:line + '<span style="' + side + ';top:' + s[1] + 'px">' + esc(text) + '</span>'})}).addTo(names);
+    L.marker(it.d.mark.getLatLng(), {pane:'names', interactive:false, keyboard:false, icon:L.divIcon({className:'nm', iconSize:[0, 0],
+      html:line + '<span style="' + side + ';top:' + s[1] + 'px">' + esc(it.text) + '</span>'})}).addTo(names);
   });
 }
 
@@ -393,30 +438,39 @@ function modelHtml(k){
 }
 function show(h){
   $('info').querySelector('.ibd').innerHTML = h;
+  var was = $('info').hidden;
   $('info').hidden = false;
+  if(was){ renderGlobe(); }
 }
-$('infoClose').onclick = function(){ $('info').hidden = true; };
+$('infoClose').onclick = function(){ $('info').hidden = true; renderGlobe(); };
+
+// Everyone shown so far in one country, for a tapped bar.
+function countryHtml(name){
+  var mine = people.filter(function(d){ return visible(d) && d.p.country === name; });
+  return '<h2>' + esc(name) + '</h2><div class="lbl">' + mine.length + ' reported by ' + monthName(month) + '. Pick a name for details.</div>' + mine.reverse().map(personRow).join('');
+}
 
 // --- Panels ---------------------------------------------------------
 
 function button(d, i, inner){ return '<button type="button" data-i="' + i + '">' + inner + '</button>'; }
 
+function personRow(d){
+  return button(d, marks.indexOf(d), '<i class="sw" style="width:9px;height:9px;background:' + CAUSES[d.p.cause][1] + '"></i><span>' + esc(who(d.p)) + ' <span class="lbl">' + esc(d.p.country) + ', ' + esc(d.p.when_text) + '</span></span>');
+}
 function lists(){
   var now = people.filter(visible), cs = counts.filter(visible);
   var kids = now.filter(function(d){ return /month|days|newborn|infant|baby/.test(d.p.age || '') || parseInt(d.p.age, 10) < 18 || /^Girl/.test(d.p.name); }).length;
   $('tN').textContent = now.length;
   $('tSub').textContent = now.length ? kids + ' of them children, in ' + new Set(now.map(function(d){ return d.p.country; })).size + ' countries' : '';
 
-  $('people').innerHTML = '<div class="l">Latest first</div>' + now.slice().reverse().map(function(d){
-    return button(d, marks.indexOf(d), '<i class="sw" style="background:' + CAUSES[d.p.cause][1] + '"></i><span>' + esc(who(d.p)) + ' <span class="lbl">' + esc(d.p.country) + ', ' + esc(d.p.when_text) + '</span></span>');
-  }).join('');
+  $('people').innerHTML = '<div class="l">Latest first</div>' + now.slice().reverse().map(personRow).join('');
 
   $('counts').hidden = !cs.length;
   $('counts').innerHTML = '<div class="l">Local counts (may overlap the list above)</div>' + cs.slice().reverse().map(function(d){
     return button(d, marks.indexOf(d), '<b class="num">' + d.c.n + '</b><span>' + esc(d.c.label) + ' <span class="lbl">' + esc(d.c.country) + '</span></span>');
   }).join('');
 }
-$('tally').onclick = function(e){
+$('tally').onclick = $('info').querySelector('.ibd').onclick = function(e){
   var b = e.target.closest('button[data-i]');
   if(!b){ return; }
   show(html(marks[b.dataset.i]));
@@ -437,6 +491,7 @@ function setMonth(m){
   $('slider').value = month;
   $('slider').setAttribute('aria-valuetext', monthName(month));
   draw(); label(); lists(); said(); cursor();
+  if(view === VIEW.globe){ centerOn(); renderGlobe(); }
 }
 
 // --- Layer list -----------------------------------------------------
@@ -447,11 +502,11 @@ function layer(k, text, cats){
     + (cats ? '<div class="cats">' + cats + '</div>' : '') + '</div>';
 }
 function sw(style, sq){ return '<i class="sw' + (sq ? ' sq' : '') + '" style="' + style + '"></i>'; }
-$('key').innerHTML = layer('people', 'People: one dot each',
+$('key').innerHTML = layer('people', 'People: one dot each, or one block on the globe',
     Object.keys(CAUSES).map(function(k){ return cat(k, sw('background:' + CAUSES[k][1]), CAUSES[k][0]); }).join('')
     + '<p>Who links the death to the cuts</p>'
     + Object.keys(LINKS).map(function(k){ return cat('link-' + k, sw('border:1px solid var(--muted);background:' + (k === 'uncertain' ? 'none' : 'var(--muted)')), LINKS[k]); }).join(''))
-  + layer('counts', 'Local counts: numbered squares', Object.keys(KINDS).map(function(k){ return cat(k, sw('border:2px solid var(--fg)', true), KINDS[k]); }).join(''))
+  + layer('counts', 'Local counts: numbered squares (flat map)', Object.keys(KINDS).map(function(k){ return cat(k, sw('border:2px solid var(--fg)', true), KINDS[k]); }).join(''))
   + layer('names', 'Names of that month’s dead')
   + layer('model', 'Modeled deaths a year, by country', BINS.map(function(b, i){ return cat('bin' + i, sw('background:' + b[2], true), b[1]); }).join(''));
 
@@ -568,7 +623,158 @@ grab.addEventListener('keydown', function(e){
 });
 new ResizeObserver(function(){ map.invalidateSize({pan:false}); }).observe($('map'));
 
-locateMe(map, {pads:pads, zoom:function(){ return ME_ZOOM; }});
+// --- Globe ----------------------------------------------------------
+//
+// An orthographic globe in an SVG over the map. While the month changes it
+// turns to that month's dead.
+//
+//   setMonth --> centerOn() --> spinTo() --> renderGlobe()
+
+var SPIN_MS = 900;            // one turn; shorter than a month's hold
+var NO_SPIN_DEG = 45;         // no turn while all the new dead are this close to the centre
+var SPREAD_DEG = 90;          // further apart than this: face the country with most
+var GLOBE_ZOOM = [1, 6];
+var BLOCK = 0.034, BLOCK_W = 10;   // block height (share of the radius) and width (px)
+var SAID_PX = 84;             // room for the quote above the globe on desktop
+var G = {rot:[-32, -12, 0], k:1, land:null, spinning:false};
+
+var gEl = $('globe');
+L.DomEvent.disableClickPropagation(gEl);
+L.DomEvent.disableScrollPropagation(gEl);
+L.DomEvent.disableClickPropagation($('views'));
+var gSvg = d3.select(gEl).append('svg');
+var gProj = d3.geoOrthographic().clipAngle(90).precision(0.5), gPath = d3.geoPath(gProj);
+var gLay = {};
+['sphere', 'land', 'bars', 'names', 'me'].forEach(function(k){ gLay[k] = gSvg.append('g'); });
+var gSphere = gLay.sphere.append('path').attr('fill', '#eef1f5').attr('stroke', '#c9ced6');
+var gGrat = gLay.sphere.append('path').attr('fill', 'none').attr('stroke', '#dde1e7').attr('stroke-width', 0.5);
+
+// A bar stands at the middle of the places reported from its country.
+var bars = d3.groups(people, function(d){ return d.p.country; }).map(function(g){
+  return {name:g[0], people:g[1], at:d3.geoCentroid({type:'MultiPoint', coordinates:g[1].map(function(d){ return [d.p.lon, d.p.lat]; })})};
+});
+
+function loadGlobe(){
+  if(G.loading){ return; }
+  G.loading = true;
+  fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json').then(function(r){ return r.json(); }).then(function(topo){
+    G.land = topojson.feature(topo, topo.objects.countries).features;
+    renderGlobe();
+  });
+}
+
+function degrees(a, b){ return d3.geoDistance(a, b) * 180 / Math.PI; }
+function facing(at){ return degrees(at, [-G.rot[0], -G.rot[1]]) < 89; }
+
+function renderGlobe(){
+  if(view !== VIEW.globe || !G.land){ return; }
+  var w = gEl.clientWidth, h = gEl.clientHeight, p = pads(), top = phone() ? 0 : SAID_PX;
+  var room = w - p.left - p.right;
+  gSvg.attr('width', w).attr('height', h);
+  gProj.translate([p.left + room / 2, top + (h - top) / 2]).scale(Math.min(room, h - top) / 2 * 0.95 * G.k).rotate(G.rot);
+  gSphere.attr('d', gPath({type:'Sphere'}));
+  gGrat.attr('d', gPath(d3.geoGraticule10()));
+
+  gLay.land.selectAll('path').data(G.land).join('path').attr('d', gPath).attr('stroke', '#fff').attr('stroke-width', 0.5)
+    .attr('fill', function(f){ return landFill(f.properties.name); })
+    .on('click', function(e, f){ if(!off.model && DATA.model[f.properties.name]){ show(modelHtml(f.properties.name)); } });
+
+  // Lower bars are nearer the viewer, so they are drawn last.
+  var up = BLOCK * gProj.scale(), blocks = [];
+  var seen = bars.filter(function(b){ return facing(b.at); });
+  seen.forEach(function(b){
+    b.xy = gProj(b.at);
+    b.list = b.people.filter(visible);
+    b.list.forEach(function(d, i){ d.gx = b.xy[0]; d.gy = b.xy[1] - (i + 0.5) * up; });
+    if(b.list.length){ blocks.push([b.xy[0] - BLOCK_W / 2, b.xy[1] - b.list.length * up, b.xy[0] + BLOCK_W / 2, b.xy[1]]); }
+  });
+  seen.sort(function(a, b){ return a.xy[1] - b.xy[1]; });
+  var g = gLay.bars.selectAll('g').data(seen, function(b){ return b.name; }).join('g').attr('class', 'bar').order()
+    .on('click', function(e, b){ show(countryHtml(b.name)); if(phone()){ $('sheet').scrollTop = $('info').offsetTop - $('sheet').offsetTop; } });
+  g.selectAll('rect').data(function(b){ return b.list; }, function(d){ return d.p.id; }).join('rect')
+    .attr('x', function(d){ return d.gx - BLOCK_W / 2; }).attr('y', function(d){ return d.gy - up / 2; })
+    .attr('width', BLOCK_W).attr('height', up)
+    .attr('fill', function(d){ return CAUSES[d.p.cause][1]; }).attr('fill-opacity', function(d){ return d.p.link === 'uncertain' ? 0.45 : 1; })
+    .attr('stroke', function(d){ return d.m === month ? '#111' : '#fff'; }).attr('stroke-width', function(d){ return d.m === month ? 2 : 1; })
+    .on('mouseenter', function(e, d){ if(!phone()){ show(html(d)); } });
+
+  globeNames(blocks);
+  var me = locate.me && facing([locate.me.lng, locate.me.lat]) ? [gProj([locate.me.lng, locate.me.lat])] : [];
+  gLay.me.selectAll('circle').data(me).join('circle').attr('r', 7).attr('fill', '#1a73e8').attr('stroke', '#fff').attr('stroke-width', 3)
+    .attr('cx', function(p){ return p[0]; }).attr('cy', function(p){ return p[1]; });
+}
+
+// Names wait until the globe is still, so they don't jump about.
+function globeNames(blocks){
+  gLay.names.selectAll('*').remove();
+  if(off.names || G.spinning){ return; }
+  var items = fresh().filter(function(d){ return bars.some(function(b){ return b.name === d.p.country && facing(b.at); }); })
+    .map(function(d){ return {x:d.gx, y:d.gy, text:who(d.p)}; });
+  placeNames(items, blocks, function(it, s, w, h, displaced){
+    var g = gLay.names.append('g').attr('class', 'gname').attr('transform', 'translate(' + it.x + ',' + it.y + ')');
+    var right = s[0] < -w / 2 - 1;   // left of the bar: align the text's end
+    if(displaced){ g.append('line').attr('x2', right ? s[0] + w + 2 : s[0] - 2).attr('y2', s[1] + h / 2); }
+    g.append('text').attr('x', right ? s[0] + w : s[0]).attr('y', s[1] + h * 0.8).attr('text-anchor', right ? 'end' : 'start').text(it.text);
+  });
+}
+
+// Turn to the middle of this month's dead, unless all are near the centre.
+// If they are on opposite sides, face the country with most of them.
+function centerOn(){
+  var at = fresh().map(function(d){ return bars.filter(function(b){ return b.name === d.p.country; })[0].at; });
+  var here = [-G.rot[0], -G.rot[1]];
+  if(!at.some(function(a){ return degrees(a, here) > NO_SPIN_DEG; })){ return; }
+  var apart = at.some(function(a){ return at.some(function(b){ return degrees(a, b) > SPREAD_DEG; }); });
+  var most = d3.greatest(d3.rollups(at, function(v){ return v.length; }, function(a){ return a; }), function(r){ return r[1]; })[0];
+  var mid = apart ? most : d3.geoCentroid({type:'MultiPoint', coordinates:at});
+  spinTo([-mid[0], -mid[1], 0]);
+}
+function spinTo(to){
+  var from = G.rot.slice();
+  // The short way round.
+  from[0] = to[0] + ((from[0] - to[0] + 540) % 360 + 360) % 360 - 180;
+  var turn = d3.interpolate(from, to);
+  G.spinning = true;
+  gSvg.interrupt().transition().duration(SPIN_MS).ease(d3.easeCubicInOut)
+    .tween('spin', function(){ return function(t){ G.rot = turn(t); G.spinning = t < 1; renderGlobe(); }; })
+    .on('interrupt', function(){ G.spinning = false; });
+}
+
+gSvg.call(d3.drag().on('start', function(){ gSvg.interrupt(); stop(); })
+  .on('drag', function(e){
+    var k = 75 / gProj.scale();
+    G.rot = [G.rot[0] + e.dx * k, Math.max(-90, Math.min(90, G.rot[1] - e.dy * k)), 0];
+    renderGlobe();
+  }));
+gEl.addEventListener('wheel', function(e){
+  e.preventDefault();
+  G.k = Math.max(GLOBE_ZOOM[0], Math.min(GLOBE_ZOOM[1], G.k * (e.deltaY < 0 ? 1.1 : 1 / 1.1)));
+  renderGlobe();
+}, {passive:false});
+new ResizeObserver(renderGlobe).observe(gEl);
+
+function setView(v){
+  view = v;
+  gEl.hidden = v !== VIEW.globe;
+  $('map').classList.toggle('globe-on', v === VIEW.globe);
+  $('views').querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.view === v); });
+  if(v === VIEW.globe){ loadGlobe(); centerOn(); renderGlobe(); }
+}
+$('views').onclick = function(e){ if(e.target.dataset.view){ setView(e.target.dataset.view); } };
+
+// My location: a button and blue dot on the map and the globe.
+var locate = locateMe(map, {pads:pads, zoom:function(){ return ME_ZOOM; },
+  where:function(){
+    stop();
+    var rot = G.rot.slice(), c = map.getCenter(), z = map.getZoom(), was = view;
+    return function(){ if(was === VIEW.globe){ spinTo(rot); } else { map.setView(c, z, {animate:false}); } };
+  },
+  go:function(me){
+    if(view === VIEW.globe){ spinTo([-me.lng, -me.lat, 0]); return; }
+    var p = pads(), c = map.project([me.lat, me.lng], ME_ZOOM).add([(p.right - p.left) / 2, 0]);
+    map.setView(map.unproject(c, ME_ZOOM), ME_ZOOM, {animate:false});
+  }});
+gEl.appendChild(locate.button());
 
 // --- About ----------------------------------------------------------
 
@@ -578,10 +784,12 @@ $('closeAbout').onclick = function(){ $('about').style.display = 'none'; };
 $('about').onclick = function(e){ if(e.target === this){ this.style.display = 'none'; } };
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ $('about').style.display = 'none'; } });
 
-// index.html#2025-03 opens at that month; otherwise at the latest, with everyone shown.
+// Opens on the globe. index.html#2025-03 opens at that month; otherwise at
+// the latest, with everyone shown.
 spread();
 drawChart();
 setMonth(/^#20\d\d-\d\d$/.test(location.hash) ? idx(location.hash.slice(1)) : LAST);
+setView(VIEW.globe);
 })();
 </script>
 </body>

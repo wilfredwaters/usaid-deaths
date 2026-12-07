@@ -14,9 +14,10 @@ var DATA = {
    "place_basis": "place",
    "cause": "other",
    "link": "account",
-   "summary": "Lung patient dependent on oxygen. She had been in the US-funded, IRC-run camp hospital for three years when it was ordered to close. Four days after being sent home she became short of breath, and she died. Her family could not afford oxygen.",
+   "summary": "Lung patient dependent on oxygen. She had been in the US-funded, IRC-run camp hospital for three years when it was ordered to close. Four days after being sent home she became short of breath, and she died. Her family could not afford oxygen. A camp resident told ABC that multiple other patients on oxygen died too; no one has given a number.",
    "sources": [
     "reuters-thai",
+    "abc-thai",
     "hb",
     "bill"
    ]
@@ -1802,6 +1803,14 @@ var DATA = {
    "title": "U.S.A.I.D. Cuts Killed People. That's the Truth (Kristof column)",
    "published": "2026-07-01",
    "url": "https://www.nytimes.com/2026/07/01/opinion/usaid-elon-musk-doge.html",
+   "access": "read"
+  },
+  "abc-thai": {
+   "id": "abc-thai",
+   "outlet": "ABC News (Australia)",
+   "title": "As Donald Trump signed an executive order, everything changed for this clinic 13,000 kilometres away",
+   "published": "2025-02-08",
+   "url": "https://www.abc.net.au/news/2025-02-08/donald-trump-usaid-freeze-hit-thai-myanmar-migrant-camps/104908708",
    "access": "read"
   }
  },
